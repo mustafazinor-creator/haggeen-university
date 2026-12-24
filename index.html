@@ -617,6 +617,12 @@
                 <div id="confessionsGrid" class="lg:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <!-- يتم ملؤها عبر JS -->
                 </div>
+                <div id="confessionsLoadMoreContainer" class="lg:col-span-2 flex justify-center hidden">
+                    <button id="confessionsLoadMoreBtn" type="button"
+                        class="px-6 py-3 rounded-xl bg-iraq-card hover:bg-neutral-800 border border-iraq-border text-white text-sm font-bold">
+                        عرض باقي الرسائل
+                    </button>
+                </div>
             </div>
         </section>
 
@@ -894,12 +900,18 @@
                 <input type="text" id="chatName" required placeholder="اسمك المستعار..."
                     class="w-full px-4 py-3 rounded-xl bg-black border border-iraq-border text-white text-sm font-bold focus:border-iraq-lightgreen outline-none">
                 <div class="flex gap-2">
-                    <input type="text" id="chatInput" required placeholder="اكتب رسالتك هنا..."
+                    <input type="text" id="chatInput" placeholder="اكتب رسالتك هنا..."
                         class="flex-1 px-4 py-3 rounded-xl bg-black border border-iraq-border text-white text-sm focus:border-iraq-lightgreen outline-none">
                     <button type="submit" class="px-5 py-3 rounded-xl bg-iraq-green hover:bg-iraq-lightgreen text-white text-sm font-bold transition shrink-0">
                         <i class="fa-solid fa-paper-plane"></i>
                     </button>
                 </div>
+                <label for="chatImageInput"
+                    class="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-black border border-iraq-border text-neutral-300 text-xs font-bold cursor-pointer hover:border-iraq-lightgreen">
+                    <i class="fa-solid fa-image text-iraq-lightgreen"></i>
+                    إضافة صورة
+                </label>
+                <input type="file" id="chatImageInput" accept="image/*" class="hidden">
             </form>
         </div>
 
@@ -930,7 +942,7 @@
                     <input type="text" id="charRole" required placeholder="مثال: صاحب الفزعات وصانع المحتوى"
                         class="w-full px-4 py-2.5 rounded-xl bg-black border border-iraq-border text-white focus:border-iraq-lightgreen outline-none">
                 </div>
-                <div>
+                <div id="charTierContainer">
                     <label class="block text-sm font-bold text-neutral-300 mb-1">التصنيف (حسب العلاقة)</label>
                     <select id="charTier" class="w-full px-4 py-2.5 rounded-xl bg-black border border-iraq-border text-white focus:border-iraq-lightgreen outline-none">
                         <option value="رئيسية">شخصيات رئيسية</option>
@@ -1007,8 +1019,11 @@
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
         import {
+            collection,
             getFirestore,
             doc,
+            getDoc,
+            increment,
             onSnapshot,
             serverTimestamp,
             setDoc
@@ -1262,6 +1277,7 @@
         let messages = JSON.parse(localStorage.getItem('hageen_chat_v2')) || defaultMessages;
         let customSections = JSON.parse(localStorage.getItem('hageen_custom_sections_v1')) || [];
         let currentFilter = 'all';
+        let confessionVisibleCount = 4;
         const defaultHeroDescription = 'الصفحة الرسمية لتوثيق يومياتنا، مواقفنا، وشخصيات كليتنا المضحكة والرهيبة!';
         let heroDescription = localStorage.getItem('hageen_hero_description_v1') || defaultHeroDescription;
         const defaultSectionNames = {
@@ -1315,8 +1331,22 @@
             : defaultPolls;
         let dictionary = storedDictionary ? storedDictionary.filter(entry => entry.id > 2) : defaultDictionary;
         let confessions = storedConfessions ? storedConfessions.filter(entry => entry.id !== 2) : defaultConfessions;
+        const pollVoteCounts = {};
+        const pollListeners = new Map();
+        const pollSeeded = new Set();
+
+        function ensureCharacterIds() {
+            characters.forEach(char => {
+                if (!char.charId) char.charId = `legacy-${char.id}`;
+            });
+        }
+
+        function createCharacterId() {
+            return `visitor-${currentVisitorId}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+        }
 
         async function saveData() {
+            ensureCharacterIds();
             localStorage.setItem('hageen_user_ratings_v1', JSON.stringify(userRatings));
             localStorage.setItem('hageen_user_rating_indices_v1', JSON.stringify(userRatingIndices));
             if (isAdminMode) {
@@ -1351,7 +1381,10 @@
         }
 
         function applyCloudState(state) {
-            if (Array.isArray(state.characters)) characters = state.characters;
+            if (Array.isArray(state.characters)) {
+                characters = state.characters;
+                ensureCharacterIds();
+            }
             if (Array.isArray(state.diaries)) diaries = state.diaries;
             if (Array.isArray(state.messages)) messages = state.messages;
             if (Array.isArray(state.polls)) polls = state.polls;
@@ -1428,7 +1461,7 @@
             document.getElementById('mobileAdminModeBtn').querySelector('i').className =
                 `fa-solid ${isAdminMode ? 'fa-lock-open' : 'fa-lock'} ml-1.5`;
             document.getElementById('clearChatBtn').classList.toggle('hidden', !isAdminMode);
-            document.getElementById('openAddCharModal').classList.toggle('hidden', !isAdminMode);
+            document.getElementById('openAddCharModal').classList.remove('hidden');
             document.getElementById('addPollBtn').classList.toggle('hidden', !isAdminMode);
             document.getElementById('toggleTextEditModeBtn').classList.toggle('hidden', !isAdminMode);
             document.getElementById('mobileToggleTextEditModeBtn').classList.toggle('hidden', !isAdminMode);
@@ -1858,11 +1891,18 @@
             const grid = document.getElementById('pollsGrid');
             if (!grid) return;
             grid.innerHTML = polls.map(poll => {
-                const total = poll.options.reduce((sum, o) => sum + o.votes, 0) || 1;
-                const hasVoted = poll.votedOption !== null;
+                watchPollVotes(poll.id);
+                const voteCounts = pollVoteCounts[poll.id] || {};
+                const optionVotes = poll.options.map((option, index) =>
+                    Number.isFinite(voteCounts[index]) ? voteCounts[index] : option.votes
+                );
+                const total = optionVotes.reduce((sum, votes) => sum + votes, 0) || 1;
+                const votedOption = getPollVotedOption(poll.id);
+                const hasVoted = votedOption !== null;
                 const optionsHtml = poll.options.map((opt, idx) => {
-                    const pct = Math.round((opt.votes / total) * 100);
-                    const isSelected = poll.votedOption === idx;
+                    const votes = optionVotes[idx];
+                    const pct = Math.round((votes / total) * 100);
+                    const isSelected = votedOption === idx;
                     return `
                         <div class="flex items-center gap-2">
                             <button type="button" onclick="votePoll(${poll.id}, ${idx})"
@@ -1870,7 +1910,7 @@
                                 ${hasVoted ? `<div class="absolute inset-y-0 right-0 ${isSelected ? 'bg-iraq-green/35' : 'bg-white/10'} transition-all duration-500" style="width:${pct}%"></div>` : ''}
                                 <div class="relative z-10 flex items-center justify-between gap-2 text-sm font-bold">
                                     <span class="text-white">${escapeHTML(opt.text)} ${isSelected ? '<i class="fa-solid fa-check text-iraq-lightgreen mr-1"></i>' : ''}</span>
-                                    ${hasVoted ? `<span class="text-xs font-black text-amber-300">${pct}% (${opt.votes})</span>` : '<span class="text-xs text-neutral-500">صوّت</span>'}
+                                    ${hasVoted ? `<span class="text-xs font-black text-amber-300">${pct}% (${votes})</span>` : '<span class="text-xs text-neutral-500">صوّت</span>'}
                                 </div>
                             </button>
                             ${isAdminMode ? `
@@ -1911,17 +1951,84 @@
             }).join('');
         }
 
-        window.votePoll = function(pollId, optIdx) {
+        function getPollVotedOption(pollId) {
+            const stored = localStorage.getItem(`hageen_poll_voted_${pollId}`);
+            if (stored === null) return null;
+            const optionIndex = Number(stored);
+            return Number.isInteger(optionIndex) ? optionIndex : null;
+        }
+
+        async function seedPollVotes(poll) {
+            if (pollSeeded.has(poll.id)) return;
+            pollSeeded.add(poll.id);
+            try {
+                await Promise.all(poll.options.map(async (option, index) => {
+                    const optionDoc = doc(
+                        firestoreDb,
+                        "pollVotes",
+                        String(poll.id),
+                        "options",
+                        String(index)
+                    );
+                    const optionSnapshot = await getDoc(optionDoc);
+                    if (!optionSnapshot.exists()) {
+                        await setDoc(optionDoc, { votes: option.votes }, { merge: true });
+                    }
+                }));
+            } catch (error) {
+                pollSeeded.delete(poll.id);
+                console.error('Poll vote seed failed:', error);
+            }
+        }
+
+        function watchPollVotes(pollId) {
+            if (pollListeners.has(pollId)) return;
+            const poll = polls.find(item => item.id === pollId);
+            if (!poll) return;
+            const optionsRef = collection(firestoreDb, "pollVotes", String(pollId), "options");
+            const unsubscribe = onSnapshot(optionsRef, snapshot => {
+                const voteCounts = {};
+                poll.options.forEach((option, index) => {
+                    voteCounts[index] = option.votes;
+                });
+                snapshot.forEach(optionSnapshot => {
+                    const index = Number(optionSnapshot.id);
+                    if (Number.isInteger(index)) {
+                        voteCounts[index] = Number(optionSnapshot.data().votes) || 0;
+                    }
+                });
+                pollVoteCounts[pollId] = voteCounts;
+                renderPolls();
+                if (snapshot.empty) seedPollVotes(poll);
+            }, error => {
+                console.error('Poll vote snapshot failed:', error);
+            });
+            pollListeners.set(pollId, unsubscribe);
+        }
+
+        window.votePoll = async function(pollId, optIdx) {
             const poll = polls.find(p => p.id === pollId);
             if (!poll) return;
-            if (poll.votedOption !== null) {
-                poll.options[poll.votedOption].votes = Math.max(0, poll.options[poll.votedOption].votes - 1);
+            if (!poll.options[optIdx]) return;
+            if (getPollVotedOption(pollId) !== null) {
+                showToast('لقد صوّت مسبقاً في هذا الاستطلاع.', 'fa-circle-xmark text-iraq-red');
+                return;
             }
-            poll.votedOption = optIdx;
-            poll.options[optIdx].votes += 1;
-            saveData();
-            renderPolls();
-            showToast('تم تسجيل صوتك بنجاح!');
+            try {
+                await setDoc(
+                    doc(firestoreDb, "pollVotes", String(pollId), "options", String(optIdx)),
+                    { votes: increment(1) },
+                    { merge: true }
+                );
+                localStorage.setItem(`hageen_poll_voted_${pollId}`, String(optIdx));
+                if (!pollVoteCounts[pollId]) pollVoteCounts[pollId] = {};
+                pollVoteCounts[pollId][optIdx] = (pollVoteCounts[pollId][optIdx] ?? poll.options[optIdx].votes) + 1;
+                renderPolls();
+                showToast('تم تسجيل صوتك بنجاح!');
+            } catch (error) {
+                console.error('Poll vote failed:', error);
+                showToast('تعذر تسجيل صوتك.', 'fa-circle-xmark text-iraq-red');
+            }
         };
 
         window.editPollQuestion = function(pollId) {
@@ -2021,7 +2128,7 @@
         function renderConfessions() {
             const grid = document.getElementById('confessionsGrid');
             if (!grid) return;
-            grid.innerHTML = confessions.map(c => `
+            grid.innerHTML = confessions.slice(0, confessionVisibleCount).map(c => `
                 <article class="bg-iraq-card rounded-3xl p-5 border border-iraq-border flex flex-col justify-between card-hover">
                     <p class="text-sm text-neutral-100 leading-relaxed mb-4">"${escapeHTML(c.text)}"</p>
                     <div class="flex items-center justify-between pt-3 border-t border-iraq-border text-[11px] text-neutral-400">
@@ -2036,6 +2143,8 @@
                     ` : ''}
                 </article>
             `).join('');
+            const loadMoreContainer = document.getElementById('confessionsLoadMoreContainer');
+            loadMoreContainer.classList.toggle('hidden', confessions.length <= confessionVisibleCount);
         }
 
         window.deleteConfession = function(id) {
@@ -2321,7 +2430,7 @@
             return (ratings.reduce((a, b) => a + b, 0) / ratings.length).toFixed(1);
         }
 
-        function processImageFile(file, maxDimension = 1280) {
+        function processImageFile(file, maxDimension = 1280, quality = 0.72) {
             return new Promise((resolve, reject) => {
                 if (!file || !file.type.startsWith('image/')) {
                     reject(new Error('يرجى اختيار ملف صورة صالح.'));
@@ -2340,7 +2449,7 @@
                         canvas.height = Math.max(1, Math.round(image.height * scale));
                         const context = canvas.getContext('2d');
                         context.drawImage(image, 0, 0, canvas.width, canvas.height);
-                        resolve(canvas.toDataURL('image/jpeg', 0.72));
+                        resolve(canvas.toDataURL('image/jpeg', quality));
                     };
                     image.src = reader.result;
                 };
@@ -2604,9 +2713,21 @@
             return 'border-t-neutral-400';
         }
 
+        function getTierLabel(tier) {
+            if (tier === 'رئيسية') return 'رئيسية';
+            if (tier === 'ثانوية') return 'ثانوية';
+            return 'ثالثية';
+        }
+
         function renderCharacters() {
+            ensureCharacterIds();
             const grid = document.getElementById('charactersGrid');
-            const filtered = currentFilter === 'all' ? characters : characters.filter(c => c.tier === currentFilter);
+            const filtered = currentFilter === 'all'
+                ? characters
+                : characters.filter(c =>
+                    c.tier === currentFilter ||
+                    (currentFilter === 'ثالثية' && c.tier === 'third')
+                );
 
             if (filtered.length === 0) {
                 grid.innerHTML = `<div class="col-span-full text-center py-12 bg-iraq-card rounded-3xl border border-dashed border-iraq-border text-neutral-400">لا توجد شخصيات في هذا التصنيف حالياً.</div>`;
@@ -2651,7 +2772,7 @@
                                 </div>
                             </div>
                             <span class="px-2.5 py-1 rounded-full text-[11px] font-bold border shrink-0 ${getTierBadgeClasses(char.tier)}">
-                                ${escapeHTML(char.tier)}
+                                ${escapeHTML(getTierLabel(char.tier))}
                             </span>
                         </div>
 
@@ -2661,7 +2782,7 @@
                                     class="flex-1 px-2 py-1.5 rounded-lg bg-black border border-iraq-border text-white text-xs">
                                     <option value="رئيسية" ${char.tier === 'رئيسية' ? 'selected' : ''}>رئيسية</option>
                                     <option value="ثانوية" ${char.tier === 'ثانوية' ? 'selected' : ''}>ثانوية</option>
-                                    <option value="ثالثية" ${char.tier === 'ثالثية' ? 'selected' : ''}>ثالثية</option>
+                                    <option value="ثالثية" ${char.tier === 'ثالثية' || char.tier === 'third' ? 'selected' : ''}>ثالثية</option>
                                 </select>
                                 <button type="button" onclick="deleteCharacter(${char.id})"
                                     class="px-3 py-1.5 rounded-lg bg-iraq-red/20 hover:bg-iraq-red/40 text-red-400 text-xs font-bold">
@@ -2785,7 +2906,7 @@
             showToast('تم حذف الشخصية.');
         };
 
-        window.editCharacterBio = function(id) {
+        window.editCharacterBio = async function(id) {
             if (!isAdminMode) return;
             const char = characters.find(item => item.id === id);
             if (!char) return;
@@ -2796,10 +2917,17 @@
                 showToast('لا يمكن ترك نبذة الشخصية فارغة!', 'fa-circle-xmark text-iraq-red');
                 return;
             }
-            char.bio = trimmed;
-            saveData();
-            renderCharacters();
-            showToast('تم تعديل نبذة الشخصية.');
+            try {
+                await setDoc(doc(firestoreDb, "characters", char.charId), { bio: trimmed }, { merge: true });
+                char.bio = trimmed;
+                const saved = await saveData();
+                if (!saved) return;
+                renderCharacters();
+                showToast('تم تعديل نبذة الشخصية.');
+            } catch (error) {
+                console.error('Character bio update failed:', error);
+                showToast('تعذر تحديث نبذة الشخصية.', 'fa-circle-xmark text-iraq-red');
+            }
         };
 
         window.changeCharacterAvatar = function(id) {
@@ -2944,7 +3072,11 @@
                             </span>
                             <span class="text-xs text-neutral-400">${escapeHTML(m.time)}</span>
                         </div>
-                        <p class="text-sm leading-relaxed text-neutral-100">${escapeHTML(m.text)}</p>
+                        ${m.text ? `<p class="text-sm leading-relaxed text-neutral-100">${escapeHTML(m.text)}</p>` : ''}
+                        ${m.image ? `
+                            <img src="${escapeHTML(m.image)}" alt="صورة مرفقة"
+                                class="mt-2 max-w-full max-h-64 rounded-xl border border-iraq-border object-cover">
+                        ` : ''}
                         ${isAdminMode || m.ownerId === currentVisitorId ? `
                             <button type="button" onclick="deleteChatMessage(${m.id})"
                                 class="mt-2 px-2 py-1 rounded-lg bg-iraq-red/20 hover:bg-iraq-red/40 text-red-300 text-[10px] font-bold">
@@ -3217,6 +3349,10 @@
                 e.target.reset();
                 showToast('تم نشر اعترافك بسرية تامة!');
             });
+            document.getElementById('confessionsLoadMoreBtn').addEventListener('click', () => {
+                confessionVisibleCount += 6;
+                renderConfessions();
+            });
 
             // قائمة الموبايل
             const mobileMenuBtn = document.getElementById('mobileMenuBtn');
@@ -3243,7 +3379,11 @@
             // مودال إضافة شخصية
             const addCharModal = document.getElementById('addCharModal');
             document.getElementById('openAddCharModal').addEventListener('click', () => {
-                if (!isAdminMode) return;
+                const tierContainer = document.getElementById('charTierContainer');
+                const tierSelect = document.getElementById('charTier');
+                tierContainer.classList.toggle('hidden', !isAdminMode);
+                tierSelect.disabled = !isAdminMode;
+                if (!isAdminMode) tierSelect.value = 'ثالثية';
                 addCharModal.classList.remove('hidden');
             });
             document.getElementById('closeAddCharModal').addEventListener('click', () => {
@@ -3257,13 +3397,9 @@
 
             document.getElementById('charAvatarInput').addEventListener('change', async (e) => {
                 const file = e.target.files[0];
-                if (!file || !isAdminMode) return;
+                if (!file) return;
                 try {
                     pendingCharacterAvatar = await processImageFile(file, 200);
-                    if (!isAdminMode) {
-                        clearCharacterAvatarPreview();
-                        return;
-                    }
                     document.getElementById('charAvatarPreview').src = pendingCharacterAvatar;
                     document.getElementById('charAvatarPreview').classList.remove('hidden');
                     document.getElementById('charAvatarPreviewFallback').classList.add('hidden');
@@ -3298,12 +3434,12 @@
 
             document.getElementById('addCharForm').addEventListener('submit', (e) => {
                 e.preventDefault();
-                if (!isAdminMode) return;
                 const newChar = {
                     id: Date.now(),
+                    charId: createCharacterId(),
                     name: document.getElementById('charName').value.trim(),
                     role: document.getElementById('charRole').value.trim(),
-                    tier: document.getElementById('charTier').value,
+                    tier: isAdminMode ? document.getElementById('charTier').value : 'third',
                     bio: document.getElementById('charBio').value.trim(),
                     ratings: [5],
                     notes: []
@@ -3402,17 +3538,27 @@
             document.getElementById('chatToggleBtn').addEventListener('click', () => chatPanel.classList.toggle('hidden'));
             document.getElementById('closeChatBtn').addEventListener('click', () => chatPanel.classList.add('hidden'));
 
-            document.getElementById('chatForm').addEventListener('submit', (e) => {
+            document.getElementById('chatForm').addEventListener('submit', async (e) => {
                 e.preventDefault();
                 const name = document.getElementById('chatName').value.trim();
                 const input = document.getElementById('chatInput');
                 const text = input.value.trim();
-                if (!name || !text) return;
+                const imageInput = document.getElementById('chatImageInput');
+                const file = imageInput.files[0];
+                if (!name || (!text && !file)) return;
+                let image = null;
+                try {
+                    if (file) image = await processImageFile(file, 400, 0.6);
+                } catch (error) {
+                    showToast(error.message, 'fa-circle-xmark text-iraq-red');
+                    return;
+                }
                 const time = new Date().toLocaleTimeString('ar-IQ', { hour: '2-digit', minute: '2-digit' });
                 messages.push({
                     id: Date.now(),
                     name,
                     text,
+                    ...(image ? { image } : {}),
                     time,
                     isAdmin: false,
                     ownerId: currentVisitorId
@@ -3420,6 +3566,7 @@
                 saveData();
                 renderChat();
                 input.value = '';
+                imageInput.value = '';
             });
 
             document.getElementById('clearChatBtn').addEventListener('click', () => {
