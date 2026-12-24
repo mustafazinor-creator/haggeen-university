@@ -1004,7 +1004,29 @@
     </footer>
 
     <!-- كود JavaScript -->
-    <script>
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
+        import {
+            getFirestore,
+            doc,
+            onSnapshot,
+            serverTimestamp,
+            setDoc
+        } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyBz22MFZsuHjrWV2uqWsQKJuAtQR9w33pI",
+            authDomain: "haggeen-university.firebaseapp.com",
+            projectId: "haggeen-university",
+            storageBucket: "haggeen-university.firebasestorage.app",
+            messagingSenderId: "759182312936",
+            appId: "1:759182312936:web:8c88c7ee1583722500905d"
+        };
+
+        const firebaseApp = initializeApp(firebaseConfig);
+        const firestoreDb = getFirestore(firebaseApp);
+        const siteStateDoc = doc(firestoreDb, "siteState", "main");
+
         function makeStickerDataUri(icon, color) {
             const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
                 <g fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round">
@@ -1294,25 +1316,107 @@
         let dictionary = storedDictionary ? storedDictionary.filter(entry => entry.id > 2) : defaultDictionary;
         let confessions = storedConfessions ? storedConfessions.filter(entry => entry.id !== 2) : defaultConfessions;
 
-        function saveData() {
-            localStorage.setItem('hageen_chars_v2', JSON.stringify(characters));
-            localStorage.setItem('hageen_diaries_v2', JSON.stringify(diaries));
-            localStorage.setItem('hageen_chat_v2', JSON.stringify(messages));
-            localStorage.setItem('hageen_polls_v1', JSON.stringify(polls));
-            localStorage.setItem('hageen_dict_v1', JSON.stringify(dictionary));
-            localStorage.setItem('hageen_conf_v1', JSON.stringify(confessions));
-            localStorage.setItem('hageen_custom_sections_v1', JSON.stringify(customSections));
+        async function saveData() {
+            localStorage.setItem('hageen_user_ratings_v1', JSON.stringify(userRatings));
+            localStorage.setItem('hageen_user_rating_indices_v1', JSON.stringify(userRatingIndices));
             if (isAdminMode) {
                 localStorage.setItem('hageen_wheel_v1', JSON.stringify(wheelOptions));
             } else {
                 localStorage.setItem(visitorWheelKey, JSON.stringify(wheelOptions));
             }
-            localStorage.setItem('hageen_hero_description_v1', heroDescription);
-            localStorage.setItem('hageen_section_names_v1', JSON.stringify(sectionNames));
-            localStorage.setItem('hageen_user_ratings_v1', JSON.stringify(userRatings));
-            localStorage.setItem('hageen_user_rating_indices_v1', JSON.stringify(userRatingIndices));
+
+            try {
+                await setDoc(siteStateDoc, {
+                    characters,
+                    diaries,
+                    messages,
+                    polls,
+                    dictionary,
+                    confessions,
+                    customSections,
+                    heroDescription,
+                    sectionNames,
+                    inlineTextEdits,
+                    stickerOverrides,
+                    updatedAt: serverTimestamp()
+                }, { merge: true });
+                updateStats();
+                updateHonorRoll();
+                return true;
+            } catch (error) {
+                console.error('Firestore write failed:', error);
+                showToast('تعذر حفظ البيانات في Firestore.', 'fa-circle-xmark text-iraq-red');
+                return false;
+            }
+        }
+
+        function applyCloudState(state) {
+            if (Array.isArray(state.characters)) characters = state.characters;
+            if (Array.isArray(state.diaries)) diaries = state.diaries;
+            if (Array.isArray(state.messages)) messages = state.messages;
+            if (Array.isArray(state.polls)) polls = state.polls;
+            if (Array.isArray(state.dictionary)) dictionary = state.dictionary;
+            if (Array.isArray(state.confessions)) confessions = state.confessions;
+            if (Array.isArray(state.customSections)) customSections = state.customSections;
+            if (typeof state.heroDescription === 'string') heroDescription = state.heroDescription;
+            if (state.sectionNames && typeof state.sectionNames === 'object') sectionNames = state.sectionNames;
+            if (state.inlineTextEdits && typeof state.inlineTextEdits === 'object') {
+                inlineTextEdits = state.inlineTextEdits;
+            }
+            if (state.stickerOverrides && typeof state.stickerOverrides === 'object') {
+                stickerOverrides = state.stickerOverrides;
+            }
+        }
+
+        function refreshCloudStateUI() {
+            renderPolls();
+            renderDictionary();
+            renderConfessions();
+            renderCustomSections();
+            renderCharacters();
+            renderDiaries();
+            renderChat();
             updateStats();
             updateHonorRoll();
+            updateSectionNameControls();
+            document.getElementById('heroDescription').textContent = heroDescription;
+            applyStickerUrls();
+            refreshInlineTextEditing();
+            refreshAdminControls();
+        }
+
+        function clearLegacyCloudStorage() {
+            [
+                'hageen_inline_text_v1',
+                'hageen_character_stickers_v1',
+                'hageen_chars_v2',
+                'hageen_diaries_v2',
+                'hageen_chat_v2',
+                'hageen_custom_sections_v1',
+                'hageen_hero_description_v1',
+                'hageen_section_names_v1',
+                'hageen_polls_v1',
+                'hageen_dict_v1',
+                'hageen_conf_v1'
+            ].forEach(key => localStorage.removeItem(key));
+        }
+
+        function initializeCloudSync() {
+            onSnapshot(siteStateDoc, snapshot => {
+                if (!snapshot.exists()) {
+                    saveData().then(saved => {
+                        if (saved) clearLegacyCloudStorage();
+                    });
+                    return;
+                }
+
+                applyCloudState(snapshot.data());
+                refreshCloudStateUI();
+                clearLegacyCloudStorage();
+            }, error => {
+                console.error('Firestore snapshot failed:', error);
+                showToast('تعذر الاتصال بـ Firestore.', 'fa-circle-xmark text-iraq-red');
+            });
         }
 
         function updateAdminModeUI() {
@@ -1420,7 +1524,7 @@
         function saveInlineTextEdit(element) {
             const id = getInlineEditId(element);
             inlineTextEdits[id] = element.innerHTML;
-            localStorage.setItem('hageen_inline_text_v1', JSON.stringify(inlineTextEdits));
+            saveData();
         }
 
         function getStickerUrl(key) {
@@ -1466,7 +1570,7 @@
             } else {
                 delete stickerOverrides[key];
             }
-            localStorage.setItem('hageen_character_stickers_v1', JSON.stringify(stickerOverrides));
+            saveData();
             applyStickerUrls();
             renderStickerManager();
             showToast('تم حفظ رابط الستيكر.');
@@ -1584,7 +1688,7 @@
                 return;
             }
             sectionNames[sectionId] = trimmed;
-            localStorage.setItem('hageen_section_names_v1', JSON.stringify(sectionNames));
+            saveData();
             updateSectionNameControls();
             showToast('تم تعديل اسم القسم.');
         };
@@ -1599,7 +1703,7 @@
                 return;
             }
             heroDescription = trimmed;
-            localStorage.setItem('hageen_hero_description_v1', heroDescription);
+            saveData();
             document.getElementById('heroDescription').textContent = heroDescription;
             showToast('تم تعديل نبذة الموقع.');
         };
@@ -2296,6 +2400,7 @@
             modal.classList.remove('hidden');
             modal.classList.add('flex');
         }
+        window.openCustomItemModal = openCustomItemModal;
 
         function closeCustomItemModal() {
             const modal = document.getElementById('createCustomItemModal');
@@ -3325,6 +3430,8 @@
                 showToast('تمت إعادة ضبط الدردشة.');
             });
         });
+
+        initializeCloudSync();
     </script>
 </body>
 </html>
