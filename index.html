@@ -1067,6 +1067,7 @@
         let isAdminMode = sessionStorage.getItem('hageen_admin_mode') === 'true';
         let isTextEditMode = false;
         let inlineTextEditTimer = null;
+        const inlineBioSaveTimers = new Map();
         let inlineTextEdits = JSON.parse(localStorage.getItem('hageen_inline_text_v1')) || {};
         let stickerOverrides = JSON.parse(localStorage.getItem('hageen_character_stickers_v1')) || {};
         let tttMode = 'two';
@@ -1487,6 +1488,11 @@
 
         function getInlineEditId(element) {
             if (element.dataset.editableId) return element.dataset.editableId;
+            if (element.dataset.field === 'bio' && element.dataset.charId) {
+                const id = `char_${element.dataset.charId}_bio`;
+                element.dataset.editableId = id;
+                return id;
+            }
             if (element.id) {
                 element.dataset.editableId = element.id;
                 return element.id;
@@ -1527,7 +1533,12 @@
                 const currentOwner = element.closest('[data-editable-id]');
                 if (currentOwner && currentOwner !== element) return;
                 const id = getInlineEditId(element);
-                if (inlineTextEdits[id] !== undefined && element.innerHTML !== inlineTextEdits[id]) {
+                if (element.dataset.field === 'bio' && element.dataset.charId) {
+                    const char = characters.find(item => item.charId === element.dataset.charId);
+                    if (char && element.textContent !== char.bio) {
+                        element.textContent = char.bio;
+                    }
+                } else if (inlineTextEdits[id] !== undefined && element.innerHTML !== inlineTextEdits[id]) {
                     element.innerHTML = inlineTextEdits[id];
                 }
                 element.contentEditable = isTextEditMode && isAdminMode ? 'true' : 'false';
@@ -1557,7 +1568,32 @@
         function saveInlineTextEdit(element) {
             const id = getInlineEditId(element);
             inlineTextEdits[id] = element.innerHTML;
+            if (element.dataset.field === 'bio' && element.dataset.charId) {
+                const char = characters.find(item => item.charId === element.dataset.charId);
+                if (!char) return;
+                char.bio = element.textContent.trim();
+                const existingTimer = inlineBioSaveTimers.get(char.charId);
+                if (existingTimer) clearTimeout(existingTimer);
+                inlineBioSaveTimers.set(
+                    char.charId,
+                    setTimeout(() => saveCharacterBio(char.charId, char.bio), 400)
+                );
+            }
             saveData();
+        }
+
+        async function saveCharacterBio(charId, bio) {
+            inlineBioSaveTimers.delete(charId);
+            try {
+                await setDoc(
+                    doc(firestoreDb, "characters", charId),
+                    { bio },
+                    { merge: true }
+                );
+            } catch (error) {
+                console.error('Inline character bio update failed:', error);
+                showToast('تعذر تحديث نبذة الشخصية.', 'fa-circle-xmark text-iraq-red');
+            }
         }
 
         function getStickerUrl(key) {
@@ -2807,7 +2843,8 @@
                             </div>
                         ` : ''}
 
-                        <p class="text-sm text-neutral-300 leading-relaxed mb-4">${escapeHTML(char.bio)}</p>
+                        <p data-char-id="${escapeHTML(char.charId)}" data-field="bio"
+                            class="text-sm text-neutral-300 leading-relaxed mb-4">${escapeHTML(char.bio)}</p>
 
                         <!-- التقييم -->
                         <div class="bg-black/50 rounded-2xl p-3 mb-4 flex items-center justify-between border border-iraq-border">
