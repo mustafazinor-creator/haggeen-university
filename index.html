@@ -1396,7 +1396,7 @@
         function mapChatMessage(row) {
             return {
                 id: row.id,
-                name: row.name || '',
+                name: row.sender_name || row.name || '',
                 text: row.text || '',
                 image_url: row.image_url || null,
                 time: row.time || row.created_at || '',
@@ -1599,22 +1599,15 @@
         async function saveCharacterBio(charId, bio) {
             inlineBioSaveTimers.delete(charId);
             try {
-                const char = characters.find(item => item.charId === charId);
-                if (!char) throw new Error(`Character not found: ${charId}`);
                 const { error } = await sb
                     .from('characters')
-                    .upsert({
-                        id: char.id,
-                        name: char.name,
-                        bio,
-                        tier: char.tier,
-                        image_url: char.image_url || ''
-                    }, { onConflict: 'id' });
+                    .update({ bio })
+                    .eq('id', charId);
                 if (error) throw error;
                 return true;
             } catch (error) {
-                console.error('Inline character bio update failed:', error);
-                showToast('تعذر تحديث نبذة الشخصية.', 'fa-circle-xmark text-iraq-red');
+                console.error(error);
+                showToast('تعذر الحفظ: ' + error.message);
                 return false;
             }
         }
@@ -3575,17 +3568,13 @@
                     showToast('تعذر رفع الصورة إلى Supabase.', 'fa-circle-xmark text-iraq-red');
                     return;
                 }
-                const time = new Date().toLocaleTimeString('ar-IQ', { hour: '2-digit', minute: '2-digit' });
                 try {
                     const { data, error } = await sb
                         .from('chat_messages')
                         .insert([{
-                            name,
+                            sender_name: name,
                             text,
-                            image_url: imageUrl,
-                            time,
-                            is_admin: false,
-                            owner_id: currentVisitorId
+                            image_url: imageUrl
                         }])
                         .select()
                         .single();
@@ -3596,8 +3585,8 @@
                     input.value = '';
                     imageInput.value = '';
                 } catch (error) {
-                    console.error('Chat message insert failed:', error);
-                    showToast('تعذر حفظ الرسالة في Supabase.', 'fa-circle-xmark text-iraq-red');
+                    console.error(error);
+                    showToast('تعذر الإرسال: ' + error.message);
                 }
             });
 
