@@ -1390,6 +1390,7 @@
                 tier: normalizeTier(row.tier),
                 bio: row.bio || '',
                 avatar: row.avatar || row.avatar_url || null,
+                image_url: row.image_url || row.avatar_url || row.avatar || '',
                 ratings: Array.isArray(row.ratings) ? row.ratings : [],
                 notes: Array.isArray(row.notes) ? row.notes : []
             };
@@ -1598,10 +1599,17 @@
         async function saveCharacterBio(charId, bio) {
             inlineBioSaveTimers.delete(charId);
             try {
+                const char = characters.find(item => item.charId === charId);
+                if (!char) throw new Error(`Character not found: ${charId}`);
                 const { error } = await supabase
                     .from('characters')
-                    .update({ bio })
-                    .eq('id', charId);
+                    .upsert({
+                        id: char.id,
+                        name: char.name,
+                        bio,
+                        tier: char.tier,
+                        image_url: char.image_url || ''
+                    }, { onConflict: 'id' });
                 if (error) throw error;
                 return true;
             } catch (error) {
@@ -2000,21 +2008,21 @@
                 return;
             }
             try {
-                const column = optIdx === 0 ? 'option_a_votes' : 'option_b_votes';
-                const { data, error } = await supabase
+                const optionAVotes = Number(poll.options[0]?.votes) || 0;
+                const optionBVotes = Number(poll.options[1]?.votes) || 0;
+                const newA = optIdx === 0 ? optionAVotes + 1 : optionAVotes;
+                const newB = optIdx === 1 ? optionBVotes + 1 : optionBVotes;
+                const { error } = await supabase
                     .from('polls')
-                    .select(column)
-                    .eq('id', pollId)
-                    .single();
+                    .upsert({
+                        id: pollId,
+                        option_a_votes: newA,
+                        option_b_votes: newB
+                    }, { onConflict: 'id' });
                 if (error) throw error;
-                const currentVotes = Number(data[column]) || 0;
-                const { error: updateError } = await supabase
-                    .from('polls')
-                    .update({ [column]: currentVotes + 1 })
-                    .eq('id', pollId);
-                if (updateError) throw updateError;
                 localStorage.setItem(`hageen_poll_voted_${pollId}`, String(optIdx));
-                poll.options[optIdx].votes = currentVotes + 1;
+                poll.options[0].votes = newA;
+                poll.options[1].votes = newB;
                 renderPolls();
                 showToast('تم تسجيل صوتك بنجاح!');
             } catch (error) {
@@ -2876,8 +2884,13 @@
             try {
                 const { error } = await supabase
                     .from('characters')
-                    .update({ tier })
-                    .eq('id', char.charId);
+                    .upsert({
+                        id: char.id,
+                        name: char.name,
+                        bio: char.bio,
+                        tier,
+                        image_url: char.image_url || ''
+                    }, { onConflict: 'id' });
                 if (error) throw error;
                 char.tier = tier;
                 await saveData();
