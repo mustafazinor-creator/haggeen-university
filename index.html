@@ -1441,7 +1441,10 @@
             const failed = [charactersResult, chatResult, pollsResult, confessionsResult].find(result => result.error);
             if (failed) throw failed.error;
 
-            characters = (charactersResult.data || []).map(mapCharacter);
+            const cloudCharacters = charactersResult.data || [];
+            if (cloudCharacters.length > 0) {
+                characters = cloudCharacters.map(mapCharacter);
+            }
             messages = (chatResult.data || []).map(mapChatMessage);
             polls = (pollsResult.data || []).map(mapPoll);
             confessions = (confessionsResult.data || []).map(mapConfession);
@@ -3438,15 +3441,12 @@
                 const tier = isAdminMode ? document.getElementById('charTier').value : 'third';
                 const payload = {
                     name: document.getElementById('charName').value.trim(),
-                    role: document.getElementById('charRole').value.trim(),
-                    tier,
                     bio: document.getElementById('charBio').value.trim(),
-                    ratings: [],
-                    notes: []
+                    image_url: pendingCharacterAvatar || '',
+                    tier: tier === 'third' ? 'third' : tier
                 };
-                if (pendingCharacterAvatar) payload.avatar = pendingCharacterAvatar;
                 try {
-                    const { data, error } = await supabase
+                    const { data, error } = await sb
                         .from('characters')
                         .insert([payload])
                         .select()
@@ -3461,8 +3461,8 @@
                     addCharModal.classList.add('hidden');
                     showToast(`تمت إضافة "${newChar.name}" للشخصيات!`);
                 } catch (error) {
-                    console.error('Character insert failed:', error);
-                    showToast('تعذر إضافة الشخصية إلى Supabase.', 'fa-circle-xmark text-iraq-red');
+                    console.error('Supabase error:', error);
+                    showToast('خطأ Supabase: ' + (error?.message || error?.error_description || 'تحقق من المفتاح والرابط'));
                 }
             });
 
