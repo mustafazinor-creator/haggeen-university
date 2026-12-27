@@ -987,12 +987,9 @@
 
     <!-- كود JavaScript -->
     <script type="module">
-        const SUPABASE_URL = 'https://qjrvkqgjjpnmwzxkybjd.supabase.co/rest/v1/';
+        const SUPABASE_URL = 'https://qjrvkqgjjpnmwzxkybjd.supabase.co';
         const SUPABASE_ANON_KEY = 'sb_publishable_lZ06bqVflpqLJyRvDqwEDA_KEt5Hm3u';
-        const supabase = window.supabase.createClient(
-            SUPABASE_URL.replace(/\/rest\/v1\/?$/, ''),
-            SUPABASE_ANON_KEY
-        );
+        const sb = window.supabase.createClient(SUPABASE_URL.trim(), SUPABASE_ANON_KEY.trim());
 
         function makeStickerDataUri(icon, color) {
             const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
@@ -1435,10 +1432,10 @@
 
         async function loadSupabaseData() {
             const [charactersResult, chatResult, pollsResult, confessionsResult] = await Promise.all([
-                supabase.from('characters').select('*').order('id', { ascending: true }),
-                supabase.from('chat_messages').select('*').order('created_at', { ascending: true }),
-                supabase.from('polls').select('*').order('id', { ascending: true }),
-                supabase.from('confessions').select('*').order('created_at', { ascending: false })
+                sb.from('characters').select('*').order('id', { ascending: true }),
+                sb.from('chat_messages').select('*').order('created_at', { ascending: true }),
+                sb.from('polls').select('*').order('id', { ascending: true }),
+                sb.from('confessions').select('*').order('created_at', { ascending: false })
             ]);
 
             const failed = [charactersResult, chatResult, pollsResult, confessionsResult].find(result => result.error);
@@ -1455,15 +1452,15 @@
         async function initializeCloudSync() {
             try {
                 await loadSupabaseData();
-                supabase.channel('hageen-live-data')
+                sb.channel('hageen-live-data')
                     .on('postgres_changes', { event: '*', schema: 'public', table: 'characters' }, loadSupabaseData)
                     .on('postgres_changes', { event: '*', schema: 'public', table: 'chat_messages' }, loadSupabaseData)
                     .on('postgres_changes', { event: '*', schema: 'public', table: 'polls' }, loadSupabaseData)
                     .on('postgres_changes', { event: '*', schema: 'public', table: 'confessions' }, loadSupabaseData)
                     .subscribe();
             } catch (error) {
-                console.error('Supabase sync failed:', error);
-                showToast('تعذر الاتصال بـ Supabase.', 'fa-circle-xmark text-iraq-red');
+                console.error('Supabase error:', error);
+                showToast('خطأ Supabase: ' + (error?.message || error?.error_description || 'تحقق من المفتاح والرابط'));
             }
         }
 
@@ -1601,7 +1598,7 @@
             try {
                 const char = characters.find(item => item.charId === charId);
                 if (!char) throw new Error(`Character not found: ${charId}`);
-                const { error } = await supabase
+                const { error } = await sb
                     .from('characters')
                     .upsert({
                         id: char.id,
@@ -1917,7 +1914,7 @@
                 return false;
             }
             try {
-                const { data, error } = await supabase
+                const { data, error } = await sb
                     .from('polls')
                     .insert([{
                         question: cleanQuestion,
@@ -2012,7 +2009,7 @@
                 const optionBVotes = Number(poll.options[1]?.votes) || 0;
                 const newA = optIdx === 0 ? optionAVotes + 1 : optionAVotes;
                 const newB = optIdx === 1 ? optionBVotes + 1 : optionBVotes;
-                const { error } = await supabase
+                const { error } = await sb
                     .from('polls')
                     .upsert({
                         id: pollId,
@@ -2043,7 +2040,7 @@
                 return;
             }
             try {
-                const { error } = await supabase
+                const { error } = await sb
                     .from('polls')
                     .update({ question: trimmed })
                     .eq('id', pollId);
@@ -2063,7 +2060,7 @@
             const poll = polls.find(item => item.id === pollId);
             if (!poll || !confirm(`هل تريد حذف التصويت "${poll.question}"؟`)) return;
             try {
-                const { error } = await supabase
+                const { error } = await sb
                     .from('polls')
                     .delete()
                     .eq('id', pollId);
@@ -2134,7 +2131,7 @@
             if (!isAdminMode) return;
             if (!confirm('هل تريد حذف هذا الاعتراف المجهول؟')) return;
             try {
-                const { error } = await supabase
+                const { error } = await sb
                     .from('confessions')
                     .delete()
                     .eq('id', id);
@@ -2882,7 +2879,7 @@
             const char = characters.find(item => item.id === id);
             if (!char) return;
             try {
-                const { error } = await supabase
+                const { error } = await sb
                     .from('characters')
                     .upsert({
                         id: char.id,
@@ -2907,7 +2904,7 @@
             const char = characters.find(item => item.id === id);
             if (!char || !confirm(`هل تريد حذف شخصية "${char.name}"؟`)) return;
             try {
-                const { error } = await supabase
+                const { error } = await sb
                     .from('characters')
                     .delete()
                     .eq('id', char.charId);
@@ -3120,7 +3117,7 @@
             if (!message || (!isAdminMode && message.ownerId !== currentVisitorId)) return;
             if (!confirm('هل تريد حذف هذه الرسالة؟')) return;
             try {
-                const { error } = await supabase
+                const { error } = await sb
                     .from('chat_messages')
                     .delete()
                     .eq('id', id);
@@ -3337,7 +3334,7 @@
                 if (!text) return;
                 const timeStr = new Date().toLocaleTimeString('ar-IQ', { hour: '2-digit', minute: '2-digit' });
                 try {
-                    const { data, error } = await supabase
+                    const { data, error } = await sb
                         .from('confessions')
                         .insert([{ text, time: `اليوم • ${timeStr}` }])
                         .select()
@@ -3565,11 +3562,11 @@
                 try {
                     if (file) {
                         const filePath = `${currentVisitorId}/${Date.now()}-${file.name}`;
-                        const { error: uploadError } = await supabase.storage
+                        const { error: uploadError } = await sb.storage
                             .from('images')
                             .upload(filePath, file, { upsert: false });
                         if (uploadError) throw uploadError;
-                        imageUrl = supabase.storage
+                        imageUrl = sb.storage
                             .from('images')
                             .getPublicUrl(filePath).data.publicUrl;
                     }
@@ -3580,7 +3577,7 @@
                 }
                 const time = new Date().toLocaleTimeString('ar-IQ', { hour: '2-digit', minute: '2-digit' });
                 try {
-                    const { data, error } = await supabase
+                    const { data, error } = await sb
                         .from('chat_messages')
                         .insert([{
                             name,
@@ -3607,7 +3604,7 @@
             document.getElementById('clearChatBtn').addEventListener('click', async () => {
                 if (!isAdminMode) return;
                 try {
-                    const { error } = await supabase
+                    const { error } = await sb
                         .from('chat_messages')
                         .delete()
                         .neq('id', null);
