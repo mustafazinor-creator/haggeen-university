@@ -3571,11 +3571,11 @@
                 try {
                     const { data, error } = await sb
                         .from('chat_messages')
-                        .insert([{
+                        .insert({
                             sender_name: name,
                             text,
-                            image_url: imageUrl
-                        }])
+                            image_url: imageUrl || ''
+                        })
                         .select()
                         .single();
                     if (error) throw error;
