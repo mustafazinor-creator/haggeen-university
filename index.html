@@ -907,7 +907,7 @@
     <!-- نافذة إنشاء تصويت جديد -->
     <div id="createPollModal"
         class="fixed inset-0 z-[70] hidden bg-black/75 backdrop-blur-sm items-center justify-center p-4">
-        <div class="bg-iraq-card rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-iraq-border border-t-4 border-t-iraq-red">
+        <div class="bg-iraq-card rounded-3xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-6 shadow-2xl border border-iraq-border border-t-4 border-t-iraq-red">
             <div class="flex items-center justify-between mb-4">
                 <h3 class="text-xl font-black text-white">إضافة تصويت جديد</h3>
                 <button type="button" id="closeCreatePollModal" class="text-neutral-400 hover:text-iraq-red p-1">
@@ -923,11 +923,23 @@
                 <div>
                     <label class="block text-sm font-bold text-neutral-300 mb-2">خيارات التصويت</label>
                     <div id="newPollOptionsContainer" class="space-y-2">
-                        <input type="text" required placeholder="اختيار 1"
-                            class="new-poll-option w-full px-4 py-2.5 rounded-xl bg-black border border-iraq-border text-white outline-none focus:border-iraq-lightgreen">
-                        <input type="text" required placeholder="اختيار 2"
-                            class="new-poll-option w-full px-4 py-2.5 rounded-xl bg-black border border-iraq-border text-white outline-none focus:border-iraq-lightgreen">
+                        <div class="poll-option-row flex gap-2">
+                            <input type="text" required placeholder="اختيار 1"
+                                class="new-poll-option flex-1 px-4 py-2.5 rounded-xl bg-black border border-iraq-border text-white outline-none focus:border-iraq-lightgreen">
+                            <button type="button" disabled aria-label="حذف الخيار"
+                                class="remove-poll-option w-10 rounded-xl bg-iraq-red/20 text-red-400 text-lg font-bold opacity-40 cursor-not-allowed">×</button>
+                        </div>
+                        <div class="poll-option-row flex gap-2">
+                            <input type="text" required placeholder="اختيار 2"
+                                class="new-poll-option flex-1 px-4 py-2.5 rounded-xl bg-black border border-iraq-border text-white outline-none focus:border-iraq-lightgreen">
+                            <button type="button" disabled aria-label="حذف الخيار"
+                                class="remove-poll-option w-10 rounded-xl bg-iraq-red/20 text-red-400 text-lg font-bold opacity-40 cursor-not-allowed">×</button>
+                        </div>
                     </div>
+                    <button type="button" id="addPollOptionBtn"
+                        class="mt-3 px-3 py-2 rounded-xl bg-iraq-green/20 hover:bg-iraq-green/30 text-iraq-lightgreen text-xs font-bold">
+                        <i class="fa-solid fa-plus ml-1"></i> إضافة خيار آخر
+                    </button>
                 </div>
                 <div class="flex justify-end gap-2 pt-2">
                     <button type="button" id="cancelCreatePollBtn"
@@ -940,6 +952,26 @@
     </div>
 
     <input type="file" id="changeDiaryImageInput" accept="image/*" class="hidden">
+
+    <div id="adminEditModal" class="fixed inset-0 z-[80] hidden bg-black/75 backdrop-blur-sm items-center justify-center p-4">
+        <div class="bg-iraq-card rounded-3xl max-w-xl w-full max-h-[90vh] overflow-y-auto p-6 shadow-2xl border border-iraq-border border-t-4 border-t-iraq-red">
+            <div class="flex items-center justify-between mb-4">
+                <h3 id="adminEditTitle" class="text-xl font-black text-white">تعديل</h3>
+                <button type="button" id="closeAdminEditModal" class="text-neutral-400 hover:text-iraq-red p-1" aria-label="إغلاق">
+                    <i class="fa-solid fa-xmark text-xl"></i>
+                </button>
+            </div>
+            <form id="adminEditForm" class="space-y-4">
+                <div id="adminEditFields" class="space-y-4"></div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" id="cancelAdminEditBtn"
+                        class="px-5 py-2.5 rounded-xl text-sm font-bold text-neutral-400 hover:bg-white/5">إلغاء</button>
+                    <button type="submit"
+                        class="px-6 py-2.5 rounded-xl bg-iraq-green hover:bg-iraq-lightgreen text-white text-sm font-bold shadow">حفظ التعديلات</button>
+                </div>
+            </form>
+        </div>
+    </div>
 
     <!-- نافذة الدردشة العائمة (Floating Visitor Chat Widget) -->
     <div id="chatWidgetWrapper" class="fixed bottom-3 right-2 sm:bottom-5 sm:right-5 z-50 flex flex-col items-end">
@@ -1126,6 +1158,9 @@
         let pendingProfileAction = null;
         let pendingProfileAvatarFile = null;
         let pendingProfileAvatarPreviewUrl = null;
+        let editingEntityType = null;
+        let editingEntityId = null;
+        let editCharacterImagePreviewUrl = null;
         let pendingDiaryImage = null;
         let pendingChangeDiaryId = null;
         let pendingCharacterAvatar = null;
@@ -1217,7 +1252,7 @@
                 id: row.id,
                 title: row.title || '',
                 content: row.content || '',
-                theme: row.theme || 'red',
+                theme: row.theme === null || row.theme === undefined ? 'red' : row.theme,
                 date: row.date || row.created_at || '',
                 created_at: row.created_at || null,
                 likes: Number(row.likes) || 0,
@@ -1249,10 +1284,12 @@
         }
 
         function mapPoll(row) {
-            return {
-                id: row.id,
-                question: row.question || '',
-                options: [
+            const storedOptions = Array.isArray(row.options) ? row.options : [];
+            const options = storedOptions.length
+                ? storedOptions.map(option => typeof option === 'string'
+                    ? { text: option, votes: 0 }
+                    : { text: option.text || '', votes: Number(option.votes) || 0 })
+                : [
                     {
                         text: row.option_a || row.option_a_text || 'الخيار الأول',
                         votes: Number(row.option_a_votes) || 0
@@ -1261,7 +1298,11 @@
                         text: row.option_b || row.option_b_text || 'الخيار الثاني',
                         votes: Number(row.option_b_votes) || 0
                     }
-                ]
+                ];
+            return {
+                id: row.id,
+                question: row.question || '',
+                options
             };
         }
 
@@ -1272,6 +1313,270 @@
                 meaning: row.meaning || '',
                 origin: row.origin || ''
             };
+        }
+
+        function clearEditCharacterImagePreview() {
+            if (editCharacterImagePreviewUrl) {
+                URL.revokeObjectURL(editCharacterImagePreviewUrl);
+                editCharacterImagePreviewUrl = null;
+            }
+        }
+
+        function closeAdminEditModal() {
+            const modal = document.getElementById('adminEditModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            document.getElementById('adminEditFields').innerHTML = '';
+            editingEntityType = null;
+            editingEntityId = null;
+            clearEditCharacterImagePreview();
+        }
+
+        function openCharacterEditModal(id) {
+            if (!isAdminMode) return;
+            const char = characters.find(item => String(item.id) === String(id));
+            if (!char) return;
+            closeAdminEditModal();
+            editingEntityType = 'character';
+            editingEntityId = char.id;
+            document.getElementById('adminEditTitle').textContent = 'تعديل بيانات الشخصية';
+            document.getElementById('adminEditFields').innerHTML = `
+                <label class="block text-sm font-bold text-neutral-300">
+                    الاسم
+                    <input id="editCharacterName" type="text" required
+                        class="mt-1 w-full px-4 py-2.5 rounded-xl bg-black border border-iraq-border text-white outline-none focus:border-iraq-lightgreen">
+                </label>
+                <label class="block text-sm font-bold text-neutral-300">
+                    الدور / الوصف
+                    <input id="editCharacterRole" type="text"
+                        class="mt-1 w-full px-4 py-2.5 rounded-xl bg-black border border-iraq-border text-white outline-none focus:border-iraq-lightgreen">
+                </label>
+                <label class="block text-sm font-bold text-neutral-300">
+                    التصنيف
+                    <select id="editCharacterTier"
+                        class="mt-1 w-full px-4 py-2.5 rounded-xl bg-black border border-iraq-border text-white outline-none focus:border-iraq-lightgreen">
+                        <option value="primary">رئيسية</option>
+                        <option value="secondary">ثانوية</option>
+                        <option value="third">ثالثية</option>
+                    </select>
+                </label>
+                <label class="block text-sm font-bold text-neutral-300">
+                    النبذة
+                    <textarea id="editCharacterBio" rows="3"
+                        class="mt-1 w-full px-4 py-2.5 rounded-xl bg-black border border-iraq-border text-white outline-none focus:border-iraq-lightgreen"></textarea>
+                </label>
+                <div>
+                    <label for="editCharacterImageInput" class="block text-sm font-bold text-neutral-300 mb-2">الصورة</label>
+                    <input id="editCharacterImageInput" type="file" accept="image/*"
+                        class="block w-full text-sm text-neutral-300 file:ml-3 file:px-4 file:py-2 file:rounded-xl file:border-0 file:bg-iraq-green/20 file:text-iraq-lightgreen">
+                    <img id="editCharacterImagePreview" alt="معاينة صورة الشخصية"
+                        class="hidden mt-3 w-20 h-20 rounded-full object-cover border border-iraq-border">
+                    <p class="mt-1 text-xs text-neutral-500">اختر صورة جديدة لاستبدال الحالية، أو اترك الحقل فارغاً.</p>
+                </div>
+            `;
+            document.getElementById('editCharacterName').value = char.name || '';
+            document.getElementById('editCharacterRole').value = char.role || '';
+            document.getElementById('editCharacterTier').value = normalizeTier(char.tier);
+            document.getElementById('editCharacterBio').value = char.bio || '';
+            const imageUrl = getCharacterStorageImageUrl(char);
+            if (imageUrl) {
+                const preview = document.getElementById('editCharacterImagePreview');
+                preview.src = imageUrl;
+                preview.classList.remove('hidden');
+            }
+            const modal = document.getElementById('adminEditModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+        window.editCharacter = openCharacterEditModal;
+
+        function openDiaryEditModal(id) {
+            if (!isAdminMode) return;
+            const diary = diaries.find(item => String(item.id) === String(id));
+            if (!diary) return;
+            closeAdminEditModal();
+            editingEntityType = 'diary';
+            editingEntityId = diary.id;
+            document.getElementById('adminEditTitle').textContent = 'تعديل اليومية';
+            document.getElementById('adminEditFields').innerHTML = `
+                <label class="block text-sm font-bold text-neutral-300">
+                    العنوان
+                    <input id="editDiaryTitle" type="text"
+                        class="mt-1 w-full px-4 py-2.5 rounded-xl bg-black border border-iraq-border text-white outline-none focus:border-iraq-lightgreen">
+                </label>
+                <label class="block text-sm font-bold text-neutral-300">
+                    التفاصيل
+                    <textarea id="editDiaryContent" rows="4"
+                        class="mt-1 w-full px-4 py-2.5 rounded-xl bg-black border border-iraq-border text-white outline-none focus:border-iraq-lightgreen"></textarea>
+                </label>
+                <label class="block text-sm font-bold text-neutral-300">
+                    التصنيف / اللون
+                    <select id="editDiaryTheme"
+                        class="mt-1 w-full px-4 py-2.5 rounded-xl bg-black border border-iraq-border text-white outline-none focus:border-iraq-lightgreen">
+                        <option value="">بدون بطاقة / وسم</option>
+                        <option value="red">أحمر - موقف طارئ / مضحك</option>
+                        <option value="green">أخضر - لحظة حلوة / إنجاز</option>
+                        <option value="dark">أسود - سالفة درامية / امتحانات</option>
+                    </select>
+                </label>
+            `;
+            document.getElementById('editDiaryTitle').value = diary.title || '';
+            document.getElementById('editDiaryContent').value = diary.content || '';
+            document.getElementById('editDiaryTheme').value = diary.theme || '';
+            const modal = document.getElementById('adminEditModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+        window.editDiary = openDiaryEditModal;
+
+        function openDictionaryEditModal(id) {
+            if (!isAdminMode) return;
+            const entry = dictionary.find(item => String(item.id) === String(id));
+            if (!entry) return;
+            closeAdminEditModal();
+            editingEntityType = 'dictionary';
+            editingEntityId = entry.id;
+            document.getElementById('adminEditTitle').textContent = 'تعديل المصطلح';
+            document.getElementById('adminEditFields').innerHTML = `
+                <label class="block text-sm font-bold text-neutral-300">
+                    المصطلح
+                    <input id="editDictionaryTerm" type="text" required
+                        class="mt-1 w-full px-4 py-2.5 rounded-xl bg-black border border-iraq-border text-white outline-none focus:border-amber-400">
+                </label>
+                <label class="block text-sm font-bold text-neutral-300">
+                    المعنى
+                    <textarea id="editDictionaryMeaning" rows="3" required
+                        class="mt-1 w-full px-4 py-2.5 rounded-xl bg-black border border-iraq-border text-white outline-none focus:border-amber-400"></textarea>
+                </label>
+                <label class="block text-sm font-bold text-neutral-300">
+                    قصة الاختراع / الأصل
+                    <textarea id="editDictionaryOrigin" rows="3" required
+                        class="mt-1 w-full px-4 py-2.5 rounded-xl bg-black border border-iraq-border text-white outline-none focus:border-amber-400"></textarea>
+                </label>
+            `;
+            document.getElementById('editDictionaryTerm').value = entry.term || '';
+            document.getElementById('editDictionaryMeaning').value = entry.meaning || '';
+            document.getElementById('editDictionaryOrigin').value = entry.origin || '';
+            const modal = document.getElementById('adminEditModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+        window.editDictionaryEntry = openDictionaryEditModal;
+
+        async function saveAdminEdit(event) {
+            event.preventDefault();
+            if (!isAdminMode) return;
+            try {
+                if (editingEntityType === 'character') {
+                    const char = characters.find(item => String(item.id) === String(editingEntityId));
+                    if (!char) throw new Error('لم يتم العثور على الشخصية.');
+                    const oldImageUrl = getCharacterStorageImageUrl(char);
+                    const imageFile = document.getElementById('editCharacterImageInput').files[0];
+                    let imageUrl = oldImageUrl;
+                    let uploadedImageUrl = '';
+                    let saved = false;
+                    try {
+                        if (imageFile) {
+                            uploadedImageUrl = await uploadCharacterImage(imageFile, char.id);
+                            imageUrl = uploadedImageUrl;
+                        }
+                        const { data, error } = await sb
+                            .from('characters')
+                            .update({
+                                name: document.getElementById('editCharacterName').value.trim(),
+                                role: document.getElementById('editCharacterRole').value.trim(),
+                                tier: document.getElementById('editCharacterTier').value,
+                                bio: document.getElementById('editCharacterBio').value.trim(),
+                                image_url: imageUrl
+                            })
+                            .eq('id', String(char.id))
+                            .select()
+                            .maybeSingle();
+                        if (error) throw error;
+                        if (!data) throw new Error('لم يتم العثور على الشخصية في Supabase.');
+                        saved = true;
+                        const index = characters.indexOf(char);
+                        if (index !== -1) {
+                            characters[index] = {
+                                ...char,
+                                ...mapCharacter(data),
+                                ratings: char.ratings,
+                                ratingEntries: char.ratingEntries
+                            };
+                        }
+                    } catch (error) {
+                        if (uploadedImageUrl && !saved) {
+                            try {
+                                await removeStorageImage(uploadedImageUrl);
+                            } catch (cleanupError) {
+                                console.error('Failed to remove unsaved character image:', cleanupError);
+                            }
+                        }
+                        throw error;
+                    }
+                    closeAdminEditModal();
+                    renderCharacters();
+                    updateHonorRoll();
+                    showToast('تم تحديث بيانات الشخصية.');
+                    if (uploadedImageUrl && oldImageUrl && oldImageUrl !== uploadedImageUrl) {
+                        try {
+                            await removeStorageImage(oldImageUrl);
+                        } catch (error) {
+                            console.error('Old character image removal failed:', error);
+                            showToast('تم تعديل الشخصية لكن تعذر حذف الصورة القديمة: ' + (error?.message || String(error)), 'fa-circle-xmark text-iraq-red');
+                        }
+                    }
+                    return;
+                }
+
+                if (editingEntityType === 'diary') {
+                    const diary = diaries.find(item => String(item.id) === String(editingEntityId));
+                    if (!diary) throw new Error('لم يتم العثور على اليومية.');
+                    const { data, error } = await sb
+                        .from('diaries')
+                        .update({
+                            title: document.getElementById('editDiaryTitle').value.trim(),
+                            content: document.getElementById('editDiaryContent').value.trim(),
+                            theme: document.getElementById('editDiaryTheme').value
+                        })
+                        .eq('id', String(diary.id))
+                        .select()
+                        .maybeSingle();
+                    if (error) throw error;
+                    if (!data) throw new Error('لم يتم العثور على اليومية في Supabase.');
+                    const index = diaries.indexOf(diary);
+                    if (index !== -1) diaries[index] = mapDiary(data);
+                    closeAdminEditModal();
+                    renderDiaries();
+                    showToast('تم تحديث اليومية بنجاح.');
+                    return;
+                }
+
+                if (editingEntityType === 'dictionary') {
+                    const entry = dictionary.find(item => String(item.id) === String(editingEntityId));
+                    if (!entry) throw new Error('لم يتم العثور على المصطلح.');
+                    const { data, error } = await sb
+                        .from('dictionary')
+                        .update({
+                            term: document.getElementById('editDictionaryTerm').value.trim(),
+                            meaning: document.getElementById('editDictionaryMeaning').value.trim(),
+                            origin: document.getElementById('editDictionaryOrigin').value.trim()
+                        })
+                        .eq('id', String(entry.id))
+                        .select()
+                        .maybeSingle();
+                    if (error) throw error;
+                    if (!data) throw new Error('لم يتم العثور على المصطلح في Supabase.');
+                    const index = dictionary.indexOf(entry);
+                    if (index !== -1) dictionary[index] = mapDictionaryEntry(data);
+                    closeAdminEditModal();
+                    renderDictionary();
+                    showToast('تم تحديث المصطلح بنجاح.');
+                }
+            } catch (error) {
+                console.error('Admin edit failed:', error);
+                showToast('تعذر حفظ التعديلات: ' + (error?.message || String(error)), 'fa-circle-xmark text-iraq-red');
+            }
         }
 
         function mapConfession(row) {
@@ -1461,6 +1766,7 @@
                 };
                 localStorage.setItem(PROFILE_ID_STORAGE_KEY, String(data.id));
                 updateUserProfileUI();
+                await loadCurrentUserPollVotes();
                 const action = pendingProfileAction;
                 pendingProfileAction = null;
                 closeUserProfileModal(false);
@@ -1495,6 +1801,7 @@
             pollVoteSelections.clear();
             diaries = diaries.map(diary => ({ ...diary, likedByMe: false }));
             updateUserProfileUI();
+            renderPolls();
             renderCharacters();
             renderDiaries();
             renderChat();
@@ -1623,6 +1930,7 @@
             try {
                 await loadCurrentUserProfile();
                 await loadSupabaseData();
+                await loadCurrentUserPollVotes();
                 sb.channel('hageen-live-data')
                     .on('postgres_changes', { event: '*', schema: 'public', table: 'characters' }, refreshSupabaseData)
                     .on('postgres_changes', { event: '*', schema: 'public', table: 'chat_messages' }, refreshSupabaseData)
@@ -1632,6 +1940,7 @@
                     .on('postgres_changes', { event: '*', schema: 'public', table: 'dictionary' }, refreshSupabaseData)
                     .on('postgres_changes', { event: '*', schema: 'public', table: 'diaries' }, refreshSupabaseData)
                     .on('postgres_changes', { event: '*', schema: 'public', table: 'character_ratings' }, refreshSupabaseData)
+                    .on('postgres_changes', { event: '*', schema: 'public', table: 'poll_votes' }, loadCurrentUserPollVotes)
                     .subscribe();
             } catch (error) {
                 console.error('Supabase error:', error);
@@ -1657,6 +1966,7 @@
             document.getElementById('mobileManageStickersBtn').classList.toggle('hidden', !isAdminMode);
             if (!isAdminMode) closeCreatePollModal();
             if (!isAdminMode) closeStickerManagerModal();
+            if (!isAdminMode) closeAdminEditModal();
             document.getElementById('editHeroDescriptionBtn').classList.toggle('hidden', !isAdminMode);
             if (!isAdminMode) {
                 document.getElementById('addCharModal').classList.add('hidden');
@@ -2123,15 +2433,41 @@
             modal.classList.remove('flex');
         }
 
+        function createPollOptionMarkup(index) {
+            return `
+                <div class="poll-option-row flex gap-2">
+                    <input type="text" required placeholder="اختيار ${index}"
+                        class="new-poll-option flex-1 px-4 py-2.5 rounded-xl bg-black border border-iraq-border text-white outline-none focus:border-iraq-lightgreen">
+                    <button type="button" aria-label="حذف الخيار" ${index <= 2 ? 'disabled' : ''}
+                        class="remove-poll-option w-10 rounded-xl bg-iraq-red/20 text-red-400 text-lg font-bold ${index <= 2 ? 'opacity-40 cursor-not-allowed' : 'hover:bg-iraq-red/40'}">×</button>
+                </div>
+            `;
+        }
+
+        function updatePollOptionRemoveButtons() {
+            const rows = [...document.querySelectorAll('#newPollOptionsContainer .poll-option-row')];
+            rows.forEach((row, index) => {
+                row.querySelector('.new-poll-option').placeholder = `اختيار ${index + 1}`;
+                const removeButton = row.querySelector('.remove-poll-option');
+                removeButton.disabled = rows.length <= 2;
+                removeButton.classList.toggle('opacity-40', removeButton.disabled);
+                removeButton.classList.toggle('cursor-not-allowed', removeButton.disabled);
+                removeButton.classList.toggle('hover:bg-iraq-red/40', !removeButton.disabled);
+            });
+        }
+
+        function addPollOptionInput() {
+            const container = document.getElementById('newPollOptionsContainer');
+            const index = container.querySelectorAll('.poll-option-row').length + 1;
+            container.insertAdjacentHTML('beforeend', createPollOptionMarkup(index));
+            updatePollOptionRemoveButtons();
+        }
+
         function resetCreatePollForm() {
             const container = document.getElementById('newPollOptionsContainer');
-            container.innerHTML = `
-                <input type="text" required placeholder="اختيار 1"
-                    class="new-poll-option w-full px-4 py-2.5 rounded-xl bg-black border border-iraq-border text-white outline-none focus:border-iraq-lightgreen">
-                <input type="text" required placeholder="اختيار 2"
-                    class="new-poll-option w-full px-4 py-2.5 rounded-xl bg-black border border-iraq-border text-white outline-none focus:border-iraq-lightgreen">
-            `;
+            container.innerHTML = createPollOptionMarkup(1) + createPollOptionMarkup(2);
             document.getElementById('createPollForm').reset();
+            updatePollOptionRemoveButtons();
         }
 
         window.createPoll = async function(question, optionTexts) {
@@ -2147,6 +2483,7 @@
                     .from('polls')
                     .insert({
                         question: cleanQuestion,
+                        options: cleanOptions.map(text => ({ text, votes: 0 })),
                         option_a: cleanOptions[0],
                         option_b: cleanOptions[1],
                         option_a_votes: 0,
@@ -2227,33 +2564,126 @@
                 : null;
         }
 
-        window.votePoll = async function(pollId, optIdx) {
-            const poll = polls.find(p => p.id === pollId);
-            if (!poll) return;
-            if (!poll.options[optIdx]) return;
-            if (getPollVotedOption(pollId) !== null) {
-                showToast('لقد صوّت مسبقاً في هذا الاستطلاع.', 'fa-circle-xmark text-iraq-red');
+        async function loadCurrentUserPollVotes() {
+            pollVoteSelections.clear();
+            if (!currentUserProfile) {
+                renderPolls();
                 return;
             }
             try {
-                const optionAVotes = Number(poll.options[0]?.votes) || 0;
-                const optionBVotes = Number(poll.options[1]?.votes) || 0;
-                const newA = optIdx === 0 ? optionAVotes + 1 : optionAVotes;
-                const newB = optIdx === 1 ? optionBVotes + 1 : optionBVotes;
                 const { data, error } = await sb
-                    .from('polls')
-                    .update({
-                        option_a_votes: newA,
-                        option_b_votes: newB
-                    })
-                    .eq('id', pollId)
-                    .select()
-                    .single();
+                    .from('poll_votes')
+                    .select('poll_id, option_index')
+                    .eq('user_id', String(currentUserProfile.id));
                 if (error) throw error;
-                polls[polls.indexOf(poll)] = mapPoll(data);
-                pollVoteSelections.set(String(pollId), optIdx);
+                (data || []).forEach(vote => {
+                    const optionIndex = Number(vote.option_index);
+                    if (Number.isInteger(optionIndex) && optionIndex >= 0) {
+                        pollVoteSelections.set(String(vote.poll_id), optionIndex);
+                    }
+                });
                 renderPolls();
-                showToast('تم تسجيل صوتك بنجاح!');
+            } catch (error) {
+                console.error('Poll vote history load failed:', error);
+                renderPolls();
+                showToast('تعذر تحميل تصويتاتك: ' + (error?.message || String(error)), 'fa-circle-xmark text-iraq-red');
+            }
+        }
+
+        async function restorePollVote(pollId, userId, previousVote) {
+            const result = previousVote
+                ? await sb.from('poll_votes').upsert({
+                    poll_id: pollId,
+                    user_id: userId,
+                    option_index: previousVote.option_index
+                }, { onConflict: 'poll_id,user_id' })
+                : await sb.from('poll_votes').delete().eq('poll_id', pollId).eq('user_id', userId);
+            if (result.error) throw result.error;
+        }
+
+        window.votePoll = async function(pollId, optIdx) {
+            const poll = polls.find(p => String(p.id) === String(pollId));
+            if (!poll) return;
+            if (!poll.options[optIdx]) return;
+            if (!requireUserProfile(() => window.votePoll(poll.id, optIdx))) return;
+            const databasePollId = String(poll.id);
+            const userId = String(currentUserProfile.id);
+            try {
+                const { data: previousVote, error: voteReadError } = await sb
+                    .from('poll_votes')
+                    .select('option_index')
+                    .eq('poll_id', databasePollId)
+                    .eq('user_id', userId)
+                    .maybeSingle();
+                if (voteReadError) throw voteReadError;
+
+                const previousOptionIndex = previousVote
+                    ? Number(previousVote.option_index)
+                    : null;
+                const withdrawingVote = previousOptionIndex === optIdx;
+                const nextOptionIndex = withdrawingVote ? null : optIdx;
+                const updatedOptions = poll.options.map(option => ({
+                    text: option.text,
+                    votes: Number(option.votes) || 0
+                }));
+                if (Number.isInteger(previousOptionIndex) && updatedOptions[previousOptionIndex]) {
+                    updatedOptions[previousOptionIndex].votes =
+                        Math.max(0, updatedOptions[previousOptionIndex].votes - 1);
+                }
+                if (nextOptionIndex !== null) updatedOptions[nextOptionIndex].votes += 1;
+
+                const voteWrite = nextOptionIndex === null
+                    ? await sb.from('poll_votes').delete()
+                        .eq('poll_id', databasePollId)
+                        .eq('user_id', userId)
+                    : await sb.from('poll_votes').upsert({
+                        poll_id: databasePollId,
+                        user_id: userId,
+                        option_index: nextOptionIndex
+                    }, { onConflict: 'poll_id,user_id' });
+                if (voteWrite.error) throw voteWrite.error;
+
+                let updatedPoll;
+                try {
+                    const { data, error } = await sb
+                        .from('polls')
+                        .update({
+                            options: updatedOptions,
+                            option_a: updatedOptions[0]?.text || '',
+                            option_b: updatedOptions[1]?.text || '',
+                            option_a_votes: updatedOptions[0]?.votes || 0,
+                            option_b_votes: updatedOptions[1]?.votes || 0
+                        })
+                        .eq('id', databasePollId)
+                        .select()
+                        .maybeSingle();
+                    if (error) throw error;
+                    if (!data) throw new Error('لم يتم العثور على التصويت في Supabase.');
+                    updatedPoll = data;
+                } catch (pollUpdateError) {
+                    try {
+                        await restorePollVote(databasePollId, userId, previousVote);
+                    } catch (rollbackError) {
+                        console.error('Poll vote rollback failed:', rollbackError);
+                        showToast(
+                            'تعذر تحديث التصويت: ' + (pollUpdateError?.message || String(pollUpdateError)) +
+                            '؛ وتعذر التراجع عن اختيارك: ' + (rollbackError?.message || String(rollbackError)),
+                            'fa-circle-xmark text-iraq-red'
+                        );
+                        return;
+                    }
+                    throw pollUpdateError;
+                }
+
+                polls[polls.indexOf(poll)] = mapPoll(updatedPoll);
+                if (nextOptionIndex === null) pollVoteSelections.delete(databasePollId);
+                else pollVoteSelections.set(databasePollId, nextOptionIndex);
+                renderPolls();
+                showToast(withdrawingVote
+                    ? 'تم سحب صوتك.'
+                    : previousVote
+                        ? 'تم نقل صوتك إلى الخيار الجديد.'
+                        : 'تم تسجيل صوتك بنجاح!');
             } catch (error) {
                 console.error('Poll vote failed:', error);
                 showToast('تعذر تسجيل صوتك: ' + (error?.message || String(error)), 'fa-circle-xmark text-iraq-red');
@@ -2262,7 +2692,7 @@
 
         window.editPollQuestion = async function(pollId) {
             if (!isAdminMode) return;
-            const poll = polls.find(p => p.id === pollId);
+            const poll = polls.find(p => String(p.id) === String(pollId));
             if (!poll) return;
             const question = prompt('عدّل نص سؤال التصويت:', poll.question);
             if (question === null) return;
@@ -2275,10 +2705,11 @@
                 const { data, error } = await sb
                     .from('polls')
                     .update({ question: trimmed })
-                    .eq('id', pollId)
+                    .eq('id', String(poll.id))
                     .select()
-                    .single();
+                    .maybeSingle();
                 if (error) throw error;
+                if (!data) throw new Error('لم يتم العثور على التصويت في Supabase.');
                 poll.question = data.question || trimmed;
                 renderPolls();
                 showToast('تم تعديل سؤال التصويت.');
@@ -2290,18 +2721,34 @@
 
         window.deletePoll = async function(pollId) {
             if (!isAdminMode) return;
-            const poll = polls.find(item => item.id === pollId);
+            const poll = polls.find(item => String(item.id) === String(pollId));
             if (!poll || !confirm(`هل تريد حذف التصويت "${poll.question}"؟`)) return;
             try {
                 const { error } = await sb
                     .from('polls')
                     .delete()
-                    .eq('id', pollId)
+                    .eq('id', String(poll.id))
                     .select()
                     .single();
                 if (error) throw error;
-                polls = polls.filter(item => item.id !== pollId);
+                polls = polls.filter(item => String(item.id) !== String(poll.id));
+                pollVoteSelections.delete(String(poll.id));
                 renderPolls();
+                let voteCleanupError;
+                try {
+                    const { error } = await sb
+                        .from('poll_votes')
+                        .delete()
+                        .eq('poll_id', String(poll.id));
+                    voteCleanupError = error;
+                } catch (error) {
+                    voteCleanupError = error;
+                }
+                if (voteCleanupError) {
+                    console.error('Poll vote cleanup failed:', voteCleanupError);
+                    showToast('تم حذف التصويت لكن تعذر حذف سجل الأصوات: ' + (voteCleanupError.message || String(voteCleanupError)), 'fa-circle-xmark text-iraq-red');
+                    return;
+                }
                 showToast('تم حذف التصويت.');
             } catch (error) {
                 console.error('Poll delete failed:', error);
@@ -2320,10 +2767,16 @@
                         <strong class="text-neutral-300">القصة:</strong> ${escapeHTML(item.origin)}
                     </div>
                     ${isAdminMode ? `
-                        <button type="button" onclick='deleteDictionaryEntry(${JSON.stringify(item.id)})'
-                            class="mt-4 w-full py-2 rounded-xl bg-iraq-red/20 hover:bg-iraq-red/30 text-red-400 text-xs font-bold">
-                            <i class="fa-solid fa-trash ml-1"></i> حذف المصطلح
-                        </button>
+                        <div class="flex gap-2 mt-4">
+                            <button type="button" onclick='editDictionaryEntry(${JSON.stringify(item.id)})'
+                                class="flex-1 py-2 rounded-xl bg-amber-400/20 hover:bg-amber-400/30 text-amber-300 text-xs font-bold">
+                                <i class="fa-solid fa-pen ml-1"></i> تعديل
+                            </button>
+                            <button type="button" onclick='deleteDictionaryEntry(${JSON.stringify(item.id)})'
+                                class="flex-1 py-2 rounded-xl bg-iraq-red/20 hover:bg-iraq-red/30 text-red-400 text-xs font-bold">
+                                <i class="fa-solid fa-trash ml-1"></i> حذف المصطلح
+                            </button>
+                        </div>
                     ` : ''}
                 </article>
             `).join('');
@@ -3010,9 +3463,9 @@
                                     حذف الشخصية
                                 </button>
                             </div>
-                            <button type="button" onclick='editCharacterBio(${JSON.stringify(char.id)})'
+                            <button type="button" onclick='editCharacter(${JSON.stringify(char.id)})'
                                 class="mb-4 px-3 py-2 rounded-xl bg-amber-400/20 hover:bg-amber-400/30 text-amber-300 text-xs font-bold">
-                                <i class="fa-solid fa-pen ml-1"></i> تعديل النبذة
+                                <i class="fa-solid fa-pen ml-1"></i> تعديل الشخصية
                             </button>
                             <div class="flex gap-2 mb-4">
                                 <button type="button" onclick='changeCharacterAvatar(${JSON.stringify(char.id)})'
@@ -3287,6 +3740,10 @@
                             </button>
                             <div class="flex items-center gap-2">
                                 ${isAdminMode ? `
+                                    <button type="button" onclick='editDiary(${JSON.stringify(d.id)})'
+                                        class="px-3 py-1.5 rounded-lg bg-amber-400/20 hover:bg-amber-400/30 text-amber-300 text-xs font-bold">
+                                        تعديل
+                                    </button>
                                     <button type="button" onclick='deleteDiary(${JSON.stringify(d.id)})'
                                         class="px-3 py-1.5 rounded-lg bg-iraq-red/20 hover:bg-iraq-red/40 text-red-400 text-xs font-bold">
                                         حذف اليومية
@@ -3497,6 +3954,30 @@
             document.getElementById('closeUserProfileModal').addEventListener('click', () => closeUserProfileModal());
             document.getElementById('cancelUserProfileBtn').addEventListener('click', () => closeUserProfileModal());
             document.getElementById('userProfileForm').addEventListener('submit', saveUserProfile);
+            document.getElementById('closeAdminEditModal').addEventListener('click', closeAdminEditModal);
+            document.getElementById('cancelAdminEditBtn').addEventListener('click', closeAdminEditModal);
+            document.getElementById('adminEditForm').addEventListener('submit', saveAdminEdit);
+            document.getElementById('adminEditFields').addEventListener('change', event => {
+                if (event.target.id !== 'editCharacterImageInput') return;
+                clearEditCharacterImagePreview();
+                const preview = document.getElementById('editCharacterImagePreview');
+                const file = event.target.files[0];
+                if (file) {
+                    editCharacterImagePreviewUrl = URL.createObjectURL(file);
+                    preview.src = editCharacterImagePreviewUrl;
+                    preview.classList.remove('hidden');
+                    return;
+                }
+                const char = characters.find(item => String(item.id) === String(editingEntityId));
+                const imageUrl = char ? getCharacterStorageImageUrl(char) : '';
+                if (imageUrl) {
+                    preview.src = imageUrl;
+                    preview.classList.remove('hidden');
+                } else {
+                    preview.removeAttribute('src');
+                    preview.classList.add('hidden');
+                }
+            });
             document.getElementById('userProfileAvatarInput').addEventListener('change', event => {
                 const file = event.target.files[0];
                 pendingProfileAvatarFile = file || null;
@@ -3555,6 +4036,13 @@
             document.getElementById('cancelCreatePollBtn').addEventListener('click', () => {
                 closeCreatePollModal();
                 resetCreatePollForm();
+            });
+            document.getElementById('addPollOptionBtn').addEventListener('click', addPollOptionInput);
+            document.getElementById('newPollOptionsContainer').addEventListener('click', event => {
+                const removeButton = event.target.closest('.remove-poll-option');
+                if (!removeButton || removeButton.disabled) return;
+                removeButton.closest('.poll-option-row').remove();
+                updatePollOptionRemoveButtons();
             });
             document.getElementById('createPollForm').addEventListener('submit', async (e) => {
                 e.preventDefault();
