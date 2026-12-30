@@ -3519,11 +3519,21 @@
                     return;
                 }
                 try {
-                    const imageUrl = await uploadCharacterImage(file, char.id);
+                    const publicUrl = await uploadCharacterImage(file, char.id);
                     if (!isAdminMode) return;
-                    await upsertCharacterRecord(char, { image_url: imageUrl });
-                    char.avatar = imageUrl;
-                    char.image_url = imageUrl;
+                    const { error: saveError } = await sb
+                        .from('characters')
+                        .upsert({
+                            id: String(char.id),
+                            name: char.name,
+                            bio: char.bio || '',
+                            image_url: publicUrl,
+                            tier: char.tier || 'third'
+                        }, { onConflict: 'id' })
+                        .select();
+                    if (saveError) throw saveError;
+                    char.image_url = publicUrl;
+                    char.avatar = publicUrl;
                     await saveData();
                     renderCharacters();
                     showToast('تم تحديث صورة الشخصية.');
