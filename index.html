@@ -218,10 +218,38 @@
         body.christmas-theme .hero-banner {
             box-shadow: inset 0 -1px rgba(212, 175, 55, 0.28);
         }
+        #mobileBottomNav {
+            display: none;
+        }
         @media (prefers-reduced-motion: reduce) {
             .christmas-snow { display: none !important; }
             .christmas-snow span,
             .christmas-lights span { animation: none; }
+        }
+        @media (max-width: 768px) {
+            body {
+                padding-bottom: calc(76px + env(safe-area-inset-bottom));
+            }
+            #mobileBottomNav {
+                display: grid;
+                padding-bottom: env(safe-area-inset-bottom);
+            }
+            body.chat-open #mobileBottomNav {
+                display: none;
+            }
+        }
+        @media (max-width: 480px) {
+            #navbarContentRow {
+                flex-wrap: wrap;
+                justify-content: center;
+            }
+            #navbarContentRow > a {
+                justify-content: center;
+            }
+            #navbarControls {
+                width: 100%;
+                justify-content: center;
+            }
         }
     </style>
 </head>
@@ -237,7 +265,7 @@
     <!-- شريط التنقل العلوي (Navbar) -->
     <header class="bg-black/85 backdrop-blur-md sticky top-[4px] z-40 border-b border-iraq-border">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="flex items-center justify-between min-h-[64px] py-2">
+            <div id="navbarContentRow" class="flex items-center justify-between min-h-[64px] py-2">
                 <!-- الشعار والاسم -->
                 <a href="#home" class="flex items-center gap-3 group">
                     <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-iraq-red to-red-900 flex items-center justify-center shadow-lg border border-red-500/30 group-hover:scale-105 transition">
@@ -250,16 +278,14 @@
                 </a>
 
                 <!-- روابط سطح المكتب -->
-                <nav class="hidden md:flex items-center gap-1">
-                    <a href="#home" class="px-2.5 py-1.5 rounded-lg text-xs font-bold text-iraq-red hover:text-white hover:bg-white/5 transition">الرئيسية</a>
-                    <a href="#honor" class="px-2.5 py-1.5 rounded-lg text-xs font-bold text-neutral-200 hover:text-white hover:bg-white/5 transition">لوحة الصدارة</a>
-                    <a href="#characters" class="px-2.5 py-1.5 rounded-lg text-xs font-bold text-neutral-200 hover:text-white hover:bg-white/5 transition">الشخصيات</a>
-                    <a href="#fun" class="px-2.5 py-1.5 rounded-lg text-xs font-bold text-iraq-lightgreen hover:text-white hover:bg-white/5 transition">الونسة والترفيه</a>
-                    <a href="#polls" class="px-2.5 py-1.5 rounded-lg text-xs font-bold text-neutral-200 hover:text-white hover:bg-white/5 transition">التصويتات</a>
-                    <a href="#dictionary" class="px-2.5 py-1.5 rounded-lg text-xs font-bold text-neutral-200 hover:text-white hover:bg-white/5 transition">القاموس</a>
-                    <a href="#confessions" class="px-2.5 py-1.5 rounded-lg text-xs font-bold text-neutral-200 hover:text-white hover:bg-white/5 transition">صراحة</a>
-                    <a href="#diaries" class="px-2.5 py-1.5 rounded-lg text-xs font-bold text-neutral-200 hover:text-white hover:bg-white/5 transition">يومياتنا</a>
-                    <button type="button" onclick="openChatWidget()" class="px-2.5 py-1.5 rounded-lg text-xs font-bold text-neutral-200 hover:text-white hover:bg-white/5 transition">الدردشة</button>
+                <nav class="hidden 2xl:flex items-center gap-0">
+                    <a href="#home" class="px-0 py-1.5 rounded-lg text-xs font-bold text-iraq-red hover:text-white hover:bg-white/5 transition">الرئيسية</a>
+                    <a href="#honor" class="px-0 py-1.5 rounded-lg text-xs font-bold text-neutral-200 hover:text-white hover:bg-white/5 transition">لوحة الصدارة</a>
+                    <a href="#characters" class="px-0 py-1.5 rounded-lg text-xs font-bold text-neutral-200 hover:text-white hover:bg-white/5 transition">الشخصيات</a>
+                    <a href="#fun" class="px-0 py-1.5 rounded-lg text-xs font-bold text-iraq-lightgreen hover:text-white hover:bg-white/5 transition">الونسة والترفيه</a>
+                    <a href="#polls" class="px-0 py-1.5 rounded-lg text-xs font-bold text-neutral-200 hover:text-white hover:bg-white/5 transition">التصويتات</a>
+                    <a href="#diaries" class="px-0 py-1.5 rounded-lg text-xs font-bold text-neutral-200 hover:text-white hover:bg-white/5 transition">يومياتنا</a>
+                    <button type="button" onclick="openChatWidget()" class="px-0 py-1.5 rounded-lg text-xs font-bold text-neutral-200 hover:text-white hover:bg-white/5 transition">الدردشة</button>
                     <span id="customNavLinks" class="contents"></span>
                     <button type="button" id="createCustomSectionBtn"
                         class="hidden px-3.5 py-2 rounded-lg text-sm font-bold text-iraq-lightgreen hover:text-white hover:bg-white/5 transition">
@@ -268,14 +294,14 @@
                 </nav>
 
                 <!-- زر الإنستغرام + قائمة الموبايل -->
-                <div class="flex items-center gap-2">
+                <div id="navbarControls" class="flex items-center gap-2">
                     <button type="button" id="christmasThemeToggle" aria-pressed="true"
                         aria-label="إيقاف ثيم الكريسماس" title="إيقاف ثيم الكريسماس"
                         class="christmas-theme-toggle hidden md:inline-flex w-9 h-9 shrink-0 items-center justify-center rounded-xl bg-iraq-card border border-amber-400/30 hover:border-amber-300 text-sm transition">
                         <span aria-hidden="true">🎄</span>
                     </button>
                     <button type="button" id="adminModeBtn"
-                        class="px-3 py-2 rounded-xl bg-iraq-card border border-iraq-border hover:border-iraq-red text-xs font-bold text-white transition">
+                        class="shrink-0 whitespace-nowrap px-3 py-2 rounded-xl bg-iraq-card border border-iraq-border hover:border-iraq-red text-xs font-bold text-white transition">
                         <i class="fa-solid fa-lock ml-1.5"></i>
                         <span id="adminModeBtnText">دخول الآدمن</span>
                     </button>
@@ -297,12 +323,12 @@
                         class="hidden px-3 py-2 rounded-xl bg-iraq-green/20 border border-iraq-green/40 hover:bg-iraq-green/30 text-xs font-bold text-iraq-lightgreen transition">
                         <i class="fa-solid fa-face-smile ml-1"></i> إدارة الستيكرات
                     </button>
-                    <a href="https://instagram.com" target="_blank" rel="noopener noreferrer"
-                       class="hidden sm:inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-iraq-card border border-iraq-border hover:border-iraq-red text-xs font-bold text-white transition">
+                    <a href="https://www.instagram.com/iam.1.iq/" target="_blank" rel="noopener noreferrer"
+                       class="hidden sm:inline-flex 2xl:hidden items-center gap-2 px-4 py-2 rounded-xl bg-iraq-card border border-iraq-border hover:border-iraq-red text-xs font-bold text-white transition">
                         <i class="fa-brands fa-instagram text-iraq-red text-sm"></i>
                         <span>@iam.1.iq</span>
                     </a>
-                    <button id="mobileMenuBtn" class="md:hidden p-2 rounded-lg text-neutral-300 hover:bg-white/10 focus:outline-none">
+                    <button id="mobileMenuBtn" class="p-2 rounded-lg text-neutral-300 hover:bg-white/10 focus:outline-none">
                         <i class="fa-solid fa-bars text-xl"></i>
                     </button>
                 </div>
@@ -310,13 +336,14 @@
         </div>
 
         <!-- قائمة الموبايل -->
-        <div id="mobileMenu" class="hidden md:hidden bg-iraq-card border-t border-iraq-border px-4 pt-2 pb-4 space-y-2">
+        <div id="mobileMenu" class="hidden bg-iraq-card border-t border-iraq-border px-4 pt-2 pb-4 space-y-2">
             <a href="#home" class="mobile-link block px-4 py-2.5 rounded-lg text-sm font-bold hover:bg-white/5">الرئيسية</a>
             <a href="#honor" class="mobile-link block px-4 py-2.5 rounded-lg text-sm font-bold hover:bg-white/5">لوحة الصدارة</a>
             <a href="#characters" class="mobile-link block px-4 py-2.5 rounded-lg text-sm font-bold hover:bg-white/5">شخصيات الجامعة</a>
             <a href="#fun" class="mobile-link block px-4 py-2.5 rounded-lg text-sm font-bold text-iraq-lightgreen hover:bg-white/5">قسم الونسة والترفيه</a>
             <a href="#polls" class="mobile-link block px-4 py-2.5 rounded-lg text-sm font-bold hover:bg-white/5">تصويتات الأسبوع</a>
             <a href="#dictionary" class="mobile-link block px-4 py-2.5 rounded-lg text-sm font-bold hover:bg-white/5">قاموس حگين</a>
+            <a href="#memoriesGallery" class="mobile-link block px-4 py-2.5 rounded-lg text-sm font-bold hover:bg-white/5">معرض الذكريات</a>
             <a href="#confessions" class="mobile-link block px-4 py-2.5 rounded-lg text-sm font-bold hover:bg-white/5">صندوق الاعترافات</a>
             <a href="#diaries" class="mobile-link block px-4 py-2.5 rounded-lg text-sm font-bold hover:bg-white/5">يومياتنا</a>
             <button type="button" onclick="openChatWidget(); document.getElementById('mobileMenu').classList.add('hidden');" class="w-full text-right block px-4 py-2.5 rounded-lg text-sm font-bold text-iraq-lightgreen hover:bg-white/5">دردشة الزوار</button>
@@ -345,7 +372,7 @@
                 <i class="fa-solid fa-face-smile ml-1.5"></i> إدارة الستيكرات
             </button>
             <a href="#contact" class="mobile-link block px-4 py-2.5 rounded-lg text-sm font-bold hover:bg-white/5">تواصل معنا</a>
-            <a href="https://instagram.com" target="_blank" rel="noopener noreferrer" class="flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-bold bg-iraq-red/20 text-iraq-red border border-iraq-red/30">
+            <a href="https://www.instagram.com/iam.1.iq/" target="_blank" rel="noopener noreferrer" class="flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-bold bg-iraq-red/20 text-iraq-red border border-iraq-red/30">
                 <i class="fa-brands fa-instagram"></i>
                 <span>@حگين_الجامعة</span>
             </a>
@@ -373,8 +400,6 @@
             <div class="max-w-xl ml-auto">
                 <div class="inline-flex items-center gap-2 bg-black/60 border border-white/15 backdrop-blur-sm px-3 py-1 rounded-full text-[11px] font-bold mb-3">
                     <span class="w-2.5 h-2.5 rounded-full bg-iraq-red animate-pulse"></span>
-                    <span class="text-iraq-lightgreen">عراقية</span>
-                    <span class="text-neutral-500">•</span>
                     <span class="text-neutral-200">@حگين_الجامعة</span>
                 </div>
 
@@ -422,6 +447,23 @@
                     </div>
                 </div>
             </div>
+        </div>
+    </section>
+
+    <section id="dailyStorySection" class="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 pt-7">
+        <div class="bg-gradient-to-l from-iraq-card via-black/80 to-iraq-card rounded-3xl p-5 sm:p-6 border border-amber-400/25 shadow-lg shadow-amber-950/10">
+            <div class="flex items-center justify-between gap-3 mb-3">
+                <h2 class="flex items-center gap-2 text-lg font-black text-white">
+                    <i class="fa-solid fa-wand-magic-sparkles text-amber-300"></i>
+                    سالفة اليوم
+                </h2>
+                <button type="button" id="anotherDailyStoryBtn" onclick="window.selectDailyStory(true)"
+                    class="shrink-0 px-3 py-1.5 rounded-lg bg-iraq-green/20 hover:bg-iraq-green/30 text-iraq-lightgreen text-xs font-bold transition">
+                    <i class="fa-solid fa-rotate ml-1"></i> سالفة أخرى
+                </button>
+            </div>
+            <p id="dailyStoryEmpty" class="text-sm text-neutral-400">لا توجد يوميات متاحة حالياً.</p>
+            <div id="dailyStoryContent" class="hidden flex flex-col sm:flex-row gap-4 items-start"></div>
         </div>
     </section>
 
@@ -539,6 +581,9 @@
                 <button type="button" data-tab="wheel" class="fun-tab-btn px-5 py-2.5 rounded-xl text-sm font-bold bg-iraq-red text-white shadow transition">
                     <i class="fa-solid fa-dharmachakra ml-1.5"></i> عجلة الحظ الجامعية
                 </button>
+                <button type="button" data-tab="guess-who" class="fun-tab-btn px-5 py-2.5 rounded-xl text-sm font-bold bg-iraq-card text-neutral-300 border border-iraq-border hover:border-amber-300 transition">
+                    <i class="fa-solid fa-user-question ml-1.5"></i> شنو ترمز
+                </button>
                 <button type="button" data-tab="tic-tac-toe" class="fun-tab-btn px-5 py-2.5 rounded-xl text-sm font-bold bg-iraq-card text-neutral-300 border border-iraq-border hover:border-white transition">
                     <i class="fa-solid fa-xmark ml-1.5"></i> تحدي X و O
                 </button>
@@ -553,6 +598,7 @@
                             <div class="absolute -top-3 z-20 w-0 h-0 border-l-[14px] border-l-transparent border-r-[14px] border-r-transparent border-t-[26px] border-t-amber-400 drop-shadow-lg"></div>
                             <canvas id="wheelCanvas" width="320" height="320" class="rounded-full shadow-2xl border-4 border-white/15 max-w-full h-auto"></canvas>
                         </div>
+                        <p id="wheelEmptyMessage" class="mt-3 text-sm text-neutral-400">أضف خياراتك لتدوير العجلة.</p>
                         <button type="button" id="spinWheelBtn"
                             class="mt-6 px-8 py-3.5 rounded-2xl bg-gradient-to-l from-iraq-red to-red-700 hover:from-red-600 hover:to-red-800 text-white font-black text-base shadow-lg transition transform hover:scale-105 disabled:opacity-50">
                             <i class="fa-solid fa-rotate ml-2"></i> لفّ العجلة
@@ -560,19 +606,47 @@
                     </div>
                     <div class="space-y-4">
                         <h3 class="text-2xl font-black text-white">شنو قرار اليوم بالجامعة؟</h3>
-                        <p class="text-neutral-400 text-sm leading-relaxed">محتار تحضر المحاضرة لو تروح للنادي؟ اضغط زر اللف وشوف العجلة شراح تحكم عليك كدام الشلة!</p>
+                        <p class="text-neutral-400 text-sm leading-relaxed">أضف خياراتك بنفسك، وبعدها لفّ العجلة وشوف شنو يطلع!</p>
                         <div id="wheelResultBox" class="p-5 rounded-2xl bg-black/60 border border-iraq-border text-center">
                             <span class="text-xs text-neutral-500 block mb-1">النتيجة الحالية</span>
-                            <p id="wheelResultText" class="text-lg font-black text-amber-300">لفّ العجلة حتى تطلع النتيجة! 🎯</p>
+                            <p id="wheelResultText" class="text-lg font-black text-amber-300">أضف خياراتك لتدوير العجلة.</p>
                         </div>
-                        <div id="wheelAdminControls" class="hidden p-5 rounded-2xl bg-black/60 border border-iraq-red/40">
-                            <div class="flex items-center justify-between gap-3 mb-3">
-                                <h4 class="text-sm font-black text-white">تعديل خيارات العجلة (خاص بك)</h4>
-                                <button type="button" onclick="addWheelOption()" class="px-3 py-1.5 rounded-lg bg-iraq-green hover:bg-iraq-lightgreen text-white text-xs font-bold">
-                                    <i class="fa-solid fa-plus ml-1"></i> إضافة خيار
-                                </button>
+                        <div id="wheelOptionsPanel" class="p-5 rounded-2xl bg-black/60 border border-iraq-border">
+                            <div class="flex items-center justify-between gap-2 mb-3">
+                                <h4 class="text-sm font-black text-white">خياراتك</h4>
+                                <span class="text-[10px] text-neutral-500">لهذه الزيارة</span>
                             </div>
+                            <form id="wheelOptionForm" class="flex gap-2 mb-3">
+                                <input id="wheelOptionInput" type="text" maxlength="100" required
+                                    placeholder="اكتب خياراً..."
+                                    class="min-w-0 flex-1 px-3 py-2 rounded-xl bg-black border border-iraq-border text-white text-sm outline-none focus:border-iraq-lightgreen">
+                                <button type="submit" class="shrink-0 px-4 py-2 rounded-xl bg-iraq-green hover:bg-iraq-lightgreen text-white text-sm font-bold">
+                                    إضافة
+                                </button>
+                            </form>
                             <div id="wheelOptionsList" class="space-y-2"></div>
+                            <p id="wheelOptionsEmpty" class="text-xs text-neutral-500">لم تضف أي خيار بعد.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="tab-guess-who" class="fun-tab-panel hidden bg-iraq-card rounded-3xl p-6 md:p-8 border border-iraq-border shadow-xl">
+                <div class="max-w-2xl mx-auto text-center">
+                    <div class="flex items-center justify-center gap-2 mb-2">
+                        <i class="fa-solid fa-user-question text-amber-300"></i>
+                        <h3 class="text-2xl font-black text-white">شنو ترمز</h3>
+                    </div>
+                    <p class="text-sm text-neutral-400 mb-5">ما معنى هذه العبارة؟</p>
+                    <div id="guessWhoGame" class="p-5 rounded-2xl bg-black/50 border border-iraq-border">
+                        <p id="guessWhoPrompt" class="text-lg font-black text-amber-300">جارٍ تحميل المصطلحات...</p>
+                        <div id="guessWhoOptions" class="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-4"></div>
+                        <p id="guessWhoResult" aria-live="polite" class="min-h-6 mt-4 text-sm font-bold text-neutral-300"></p>
+                        <div class="flex items-center justify-center gap-3 mt-4">
+                            <span class="text-sm text-neutral-300">النقاط: <strong id="guessWhoScore" class="text-amber-300">0</strong></span>
+                            <button type="button" id="nextGuessWhoBtn" class="px-4 py-2 rounded-xl bg-iraq-green hover:bg-iraq-lightgreen text-white text-sm font-bold">
+                                مصطلح آخر
+                            </button>
                         </div>
                     </div>
                 </div>
@@ -845,6 +919,54 @@
             <!-- شبكة اليوميات -->
             <div id="diariesGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                 <!-- يتم ملؤها ديناميكياً عبر JS -->
+            </div>
+        </section>
+
+        <section id="photoChallenges" class="relative scroll-mt-24">
+            <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6">
+                <div>
+                    <div class="inline-flex items-center gap-2 text-iraq-red font-bold text-sm mb-2">
+                        <i class="fa-solid fa-camera"></i>
+                        <span>تحدي الأسبوع</span>
+                    </div>
+                    <h2 class="text-3xl font-black text-white">تحدي <span class="text-iraq-lightgreen">الصور</span></h2>
+                    <p class="text-neutral-400 mt-1 text-sm">شارك صورة وصوّت للصورة اللي تعجبك.</p>
+                </div>
+            </div>
+            <form id="photoChallengeForm" class="mb-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 bg-iraq-card rounded-2xl p-4 border border-iraq-border">
+                <input id="photoChallengeTitle" type="text" maxlength="100" required placeholder="عنوان الصورة"
+                    class="px-4 py-2.5 rounded-xl bg-black border border-iraq-border text-white text-sm outline-none focus:border-iraq-lightgreen">
+                <input id="photoChallengeOwner" type="text" maxlength="50" required placeholder="اسمك"
+                    class="px-4 py-2.5 rounded-xl bg-black border border-iraq-border text-white text-sm outline-none focus:border-iraq-lightgreen">
+                <input id="photoChallengeUrl" type="url" placeholder="رابط الصورة (اختياري عند رفع ملف)"
+                    class="px-4 py-2.5 rounded-xl bg-black border border-iraq-border text-white text-sm outline-none focus:border-iraq-lightgreen">
+                <div class="flex items-center gap-2">
+                    <label for="photoChallengeFile" class="min-w-0 flex-1 cursor-pointer truncate rounded-xl border border-iraq-border bg-black px-3 py-2.5 text-center text-xs font-bold text-neutral-200 hover:border-iraq-lightgreen">
+                        <i class="fa-solid fa-image ml-1 text-iraq-lightgreen"></i> اختيار صورة
+                    </label>
+                    <input id="photoChallengeFile" type="file" accept="image/*" class="hidden">
+                    <button type="submit" class="shrink-0 px-4 py-2.5 rounded-xl bg-iraq-red hover:bg-red-700 text-white text-sm font-bold">
+                        مشاركة
+                    </button>
+                </div>
+                <p class="sm:col-span-2 lg:col-span-4 text-xs text-neutral-500">اختر ملف صورة أو أضف رابطاً مباشراً لصورة.</p>
+            </form>
+            <div id="photoChallengesGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+                <p id="photoChallengesEmpty" class="col-span-full text-center text-sm text-neutral-500">لا توجد صور مشاركة حتى الآن.</p>
+            </div>
+        </section>
+
+        <section id="memoriesGallery" class="relative scroll-mt-24">
+            <div class="mb-6">
+                <div class="inline-flex items-center gap-2 text-amber-300 font-bold text-sm mb-2">
+                    <i class="fa-solid fa-images"></i>
+                    <span>ألبوم الذكريات</span>
+                </div>
+                <h2 class="text-3xl font-black text-white">معرض <span class="text-iraq-red">الذكريات</span></h2>
+                <p class="text-neutral-400 mt-1 text-sm">صور اليوميات مرتبة حسب الشهر والسنة.</p>
+            </div>
+            <div id="memoriesGalleryContent" class="space-y-8">
+                <p id="memoriesGalleryEmpty" class="text-center text-sm text-neutral-500">لا توجد صور في اليوميات بعد.</p>
             </div>
         </section>
 
@@ -1197,7 +1319,7 @@
                     <p class="text-neutral-400 text-sm mt-1">الصفحة الرسمية لتوثيق يومياتنا ومواقفنا الجامعية العراقية.</p>
                 </div>
                 <div class="flex flex-wrap items-center justify-center gap-4">
-                    <a href="https://instagram.com" target="_blank" rel="noopener noreferrer"
+                    <a href="https://www.instagram.com/iam.1.iq/" target="_blank" rel="noopener noreferrer"
                        class="px-5 py-2.5 rounded-xl bg-iraq-card border border-iraq-border hover:border-iraq-red text-sm font-bold flex items-center gap-2 transition">
                         <i class="fa-brands fa-instagram text-iraq-red"></i>
                         <span>@حگين_الجامعة</span>
@@ -1220,6 +1342,28 @@
             </div>
         </div>
     </footer>
+
+    <nav id="mobileBottomNav" aria-label="التنقل السريع"
+        class="md:hidden fixed bottom-0 inset-x-0 z-[55] grid grid-cols-6 bg-black/95 border-t border-iraq-border backdrop-blur-md">
+        <a href="#home" class="flex flex-col items-center justify-center gap-1 min-h-[58px] text-neutral-300 hover:text-white text-[10px] font-bold">
+            <i class="fa-solid fa-house text-base"></i><span>الرئيسية</span>
+        </a>
+        <a href="#characters" class="flex flex-col items-center justify-center gap-1 min-h-[58px] text-neutral-300 hover:text-white text-[10px] font-bold">
+            <i class="fa-solid fa-users text-base"></i><span>الشخصيات</span>
+        </a>
+        <a href="#diaries" class="flex flex-col items-center justify-center gap-1 min-h-[58px] text-neutral-300 hover:text-white text-[10px] font-bold">
+            <i class="fa-solid fa-book-open text-base"></i><span>اليوميات</span>
+        </a>
+        <a href="#dictionary" class="flex flex-col items-center justify-center gap-1 min-h-[58px] text-neutral-300 hover:text-white text-[10px] font-bold">
+            <i class="fa-solid fa-book text-base"></i><span>القاموس</span>
+        </a>
+        <a href="#polls" class="flex flex-col items-center justify-center gap-1 min-h-[58px] text-neutral-300 hover:text-white text-[10px] font-bold">
+            <i class="fa-solid fa-square-poll-vertical text-base"></i><span>التصويتات</span>
+        </a>
+        <button type="button" onclick="openChatWidget()" class="flex flex-col items-center justify-center gap-1 min-h-[58px] text-iraq-lightgreen text-[10px] font-bold">
+            <i class="fa-solid fa-comments text-base"></i><span>الدردشة</span>
+        </button>
+    </nav>
 
     <!-- كود JavaScript -->
     <script type="module">
@@ -1268,6 +1412,7 @@
 
         let characters = [];
         let diaries = [];
+        let photoChallenges = [];
         let messages = [];
         let customSections = [];
         let currentFilter = 'all';
@@ -1278,8 +1423,8 @@
             honor: 'لوحة الصدارة',
             characters: 'شخصيات الجامعة',
             fun: 'قسم الونسة والتسلية',
-            polls: 'تصويتات ومعارك الأسبوع',
-            dictionary: 'قاموس ومصطلحات حگين الجامعة',
+            polls: 'تصويتات الأسبوع',
+            dictionary: 'قاموس حگين الجامعة',
             confessions: 'صندوق الاعترافات المجهول',
             diaries: 'يومياتنا بالجامعة'
         };
@@ -1288,6 +1433,13 @@
         let polls = [];
         let dictionary = [];
         let confessions = [];
+        let dailyStoryId = null;
+        let visitorId = null;
+        let guessWhoScore = 0;
+        let currentGuessWhoEntry = null;
+        let currentGuessWhoAnswered = false;
+        let photoChallengesLoadError = null;
+        const votingPhotoChallengeIds = new Set();
 
         function ensureCharacterIds() {
             characters.forEach(char => {
@@ -1309,7 +1461,9 @@
         function refreshCloudStateUI() {
             renderPolls();
             renderDictionary();
+            renderGuessWhoGame();
             renderConfessions();
+            renderPhotoChallenges();
             renderCustomSections();
             renderCharacters();
             renderDiaries();
@@ -1329,6 +1483,20 @@
             return 'third';
         }
 
+        function normalizeCharacterNotes(notes) {
+            if (Array.isArray(notes)) return notes;
+            if (notes === null || notes === undefined || notes === '') return [];
+            if (typeof notes !== 'string') return [];
+
+            try {
+                const parsedNotes = JSON.parse(notes);
+                return Array.isArray(parsedNotes) ? parsedNotes : [];
+            } catch (error) {
+                console.error('Character notes parse failed:', error);
+                return [];
+            }
+        }
+
         function mapCharacter(row) {
             return {
                 id: row.id,
@@ -1341,7 +1509,7 @@
                 image_url: row.image_url || row.avatar_url || row.avatar || '',
                 ratings: [],
                 ratingEntries: [],
-                notes: Array.isArray(row.notes) ? row.notes : []
+                notes: normalizeCharacterNotes(row.notes)
             };
         }
 
@@ -1360,6 +1528,12 @@
                     Array.isArray(row.liked_by) &&
                     row.liked_by.some(userId => String(userId) === String(currentUserProfile.id))
                 ),
+                reactions: Array.isArray(row.reactions)
+                    ? row.reactions.filter(reaction => reaction && typeof reaction === 'object')
+                    : [],
+                comments: Array.isArray(row.comments)
+                    ? row.comments.filter(comment => comment && typeof comment === 'object')
+                    : [],
                 image: row.image_url || row.image || '',
                 user_id: row.user_id || null,
                 user_name: row.user_name || ''
@@ -1410,6 +1584,19 @@
                 term: row.term || '',
                 meaning: row.meaning || '',
                 origin: row.origin || ''
+            };
+        }
+
+        function mapPhotoChallenge(row) {
+            const votedBy = Array.isArray(row.voted_by) ? row.voted_by.map(String) : [];
+            return {
+                id: row.id,
+                title: row.title || '',
+                image_url: row.image_url || '',
+                owner_name: row.owner_name || '',
+                votes: Number(row.votes) || 0,
+                voted_by: votedBy,
+                created_at: row.created_at || ''
             };
         }
 
@@ -1754,6 +1941,17 @@
             return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
         }
 
+        function getVisitorId() {
+            if (visitorId) return visitorId;
+            const storageKey = 'hageen_visitor_session_id';
+            visitorId = sessionStorage.getItem(storageKey);
+            if (!visitorId) {
+                visitorId = createUserProfileId();
+                sessionStorage.setItem(storageKey, visitorId);
+            }
+            return visitorId;
+        }
+
         async function uploadImageToStorage(file, prefix) {
             if (!file || !file.type.startsWith('image/')) {
                 throw new Error('يرجى اختيار ملف صورة صالح.');
@@ -1915,7 +2113,8 @@
                 stickersResult,
                 dictionaryResult,
                 diariesResult,
-                ratingsResult
+                ratingsResult,
+                photoChallengesResult
             ] = await Promise.all([
                 sb.from('characters').select('*').order('id', { ascending: true }),
                 sb.from('chat_messages').select('*').order('created_at', { ascending: true }),
@@ -1924,7 +2123,8 @@
                 sb.from('stickers').select('*'),
                 sb.from('dictionary').select('*'),
                 sb.from('diaries').select('*').order('created_at', { ascending: false }),
-                sb.from('character_ratings').select('*')
+                sb.from('character_ratings').select('*'),
+                sb.from('photo_challenges').select('*')
             ]);
 
             const failed = [
@@ -1977,6 +2177,15 @@
             }, {});
             dictionary = (dictionaryResult.data || []).map(mapDictionaryEntry);
             diaries = (diariesResult.data || []).map(mapDiary);
+            if (photoChallengesResult.error) {
+                console.error('Photo challenge load failed:', photoChallengesResult.error);
+                photoChallenges = [];
+                photoChallengesLoadError = photoChallengesResult.error;
+                showToast('تعذر تحميل تحدي الصور: ' + (photoChallengesResult.error.message || String(photoChallengesResult.error)), 'fa-circle-xmark text-iraq-red');
+            } else {
+                photoChallenges = (photoChallengesResult.data || []).map(mapPhotoChallenge);
+                photoChallengesLoadError = null;
+            }
             refreshCloudStateUI();
         }
 
@@ -2075,7 +2284,7 @@
             updateDiaryImageControls();
             updateCustomSectionAdminControls();
             updateSectionNameControls();
-            loadWheelOptionsForMode();
+            renderWheelOptions();
             applyStickerUrls();
             updateUserProfileUI();
             if (!isAdminMode) setInlineTextEditMode(false);
@@ -2473,7 +2682,7 @@
             renderPolls();
             renderDictionary();
             renderConfessions();
-            renderWheelAdminControls();
+            renderWheelOptions();
             renderCustomSections();
         }
 
@@ -2880,6 +3089,70 @@
             `).join('');
         }
 
+        let currentGuessWhoOptions = [];
+
+        function shuffleArray(values) {
+            const shuffled = [...values];
+            for (let index = shuffled.length - 1; index > 0; index -= 1) {
+                const swapIndex = Math.floor(Math.random() * (index + 1));
+                [shuffled[index], shuffled[swapIndex]] = [shuffled[swapIndex], shuffled[index]];
+            }
+            return shuffled;
+        }
+
+        function renderGuessWhoGame(forceNewRound = false) {
+            const prompt = document.getElementById('guessWhoPrompt');
+            const optionsContainer = document.getElementById('guessWhoOptions');
+            const result = document.getElementById('guessWhoResult');
+            const score = document.getElementById('guessWhoScore');
+            if (!prompt || !optionsContainer || !result || !score) return;
+            score.textContent = String(guessWhoScore);
+
+            const entries = dictionary.filter(item => item.term.trim() && item.origin.trim());
+            const owners = [...new Set(entries.map(item => item.origin.trim()).filter(Boolean))];
+            if (owners.length < 2 || entries.length === 0) {
+                currentGuessWhoEntry = null;
+                currentGuessWhoOptions = [];
+                prompt.textContent = 'لا توجد مصطلحات كافية للعبة حالياً.';
+                optionsContainer.innerHTML = '';
+                result.textContent = '';
+                return;
+            }
+
+            if (forceNewRound || !currentGuessWhoEntry || !entries.some(item => String(item.id) === String(currentGuessWhoEntry.id))) {
+                currentGuessWhoEntry = entries[Math.floor(Math.random() * entries.length)];
+                currentGuessWhoAnswered = false;
+                result.textContent = '';
+            }
+
+            const answer = currentGuessWhoEntry.origin.trim();
+            const distractors = shuffleArray(owners.filter(owner => owner !== answer)).slice(0, 3);
+            currentGuessWhoOptions = shuffleArray([...distractors, answer]);
+            prompt.innerHTML = `ما معنى: «${escapeHTML(currentGuessWhoEntry.term)}»؟${currentGuessWhoEntry.meaning ? `<span class="block mt-2 text-sm font-medium text-neutral-300">${escapeHTML(currentGuessWhoEntry.meaning)}</span>` : ''}`;
+            optionsContainer.innerHTML = currentGuessWhoOptions.map((owner, index) => `
+                <button type="button" onclick="answerGuessWho(${index})"
+                    class="guess-who-option px-4 py-3 rounded-xl bg-iraq-card border border-iraq-border hover:border-amber-300 text-sm font-bold text-white transition"
+                    ${currentGuessWhoAnswered ? 'disabled' : ''}>
+                    ${escapeHTML(owner)}
+                </button>
+            `).join('');
+        }
+
+        window.answerGuessWho = function(index) {
+            if (currentGuessWhoAnswered || !currentGuessWhoEntry || !currentGuessWhoOptions[index]) return;
+            currentGuessWhoAnswered = true;
+            const isCorrect = currentGuessWhoOptions[index] === currentGuessWhoEntry.origin.trim();
+            if (isCorrect) guessWhoScore += 1;
+            document.getElementById('guessWhoScore').textContent = String(guessWhoScore);
+            document.getElementById('guessWhoResult').textContent = isCorrect
+                ? 'إجابة صحيحة! أحسنت 🎉'
+                : `مو صحيح! صاحبها: ${currentGuessWhoEntry.origin}`;
+            document.querySelectorAll('.guess-who-option').forEach(button => {
+                button.disabled = true;
+                button.classList.add('opacity-60');
+            });
+        };
+
         window.deleteDictionaryEntry = async function(id) {
             if (!isAdminMode) return;
             const entry = dictionary.find(item => item.id === id);
@@ -2894,6 +3167,7 @@
                 if (error) throw error;
                 dictionary = dictionary.filter(item => item.id !== id);
                 renderDictionary();
+                renderGuessWhoGame(true);
                 showToast('تم حذف المصطلح.');
             } catch (error) {
                 console.error('Dictionary delete failed:', error);
@@ -2942,15 +3216,7 @@
         };
 
         // عجلة الحظ الجامعية
-        const wheelOptionLabels = [
-            'اليوم إنت تعزم الكروب على جاي',
-            'غيب ونام أحسنلك',
-            'احضر المحاضرة الأولى بدون نوم',
-            'ادفع كفارة عن تأخيرك',
-            'جاوب على سؤال الدكتور',
-            'اكل كص على حساب صديقك'
-        ];
-        let wheelOptions = [...wheelOptionLabels];
+        let wheelOptions = [];
         const wheelColors = ['#ce1126', '#16171a', '#007a3d', '#ce1126', '#262626', '#007a3d'];
         let wheelAngle = 0;
         let isSpinning = false;
@@ -2962,6 +3228,10 @@
             const cx = canvas.width / 2;
             const cy = canvas.height / 2;
             const r = cx - 6;
+            const spinButton = document.getElementById('spinWheelBtn');
+            const emptyMessage = document.getElementById('wheelEmptyMessage');
+            if (spinButton) spinButton.disabled = wheelOptions.length === 0 || isSpinning;
+            if (emptyMessage) emptyMessage.classList.toggle('hidden', wheelOptions.length > 0);
             if (wheelOptions.length === 0) {
                 ctx.clearRect(0, 0, canvas.width, canvas.height);
                 return;
@@ -2998,74 +3268,47 @@
             ctx.fill();
         }
 
-        function renderWheelAdminControls() {
-            const container = document.getElementById('wheelAdminControls');
+        function renderWheelOptions() {
             const list = document.getElementById('wheelOptionsList');
-            if (!container || !list) return;
-            container.classList.remove('hidden');
+            const emptyMessage = document.getElementById('wheelOptionsEmpty');
+            if (!list) return;
+            if (emptyMessage) emptyMessage.classList.toggle('hidden', wheelOptions.length > 0);
             list.innerHTML = wheelOptions.map((option, idx) => `
                 <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-black/50 border border-iraq-border">
                     <span class="text-xs text-neutral-200">${escapeHTML(option)}</span>
-                    <div class="flex gap-1">
-                        <button type="button" onclick="editWheelOption(${idx})"
-                            class="w-8 h-8 rounded-lg bg-amber-400/20 hover:bg-amber-400/40 text-amber-300" title="تعديل الخيار">
-                            <i class="fa-solid fa-pen text-xs"></i>
-                        </button>
-                        <button type="button" onclick="deleteWheelOption(${idx})"
-                            class="w-8 h-8 rounded-lg bg-iraq-red/20 hover:bg-iraq-red/40 text-red-400 font-black" title="حذف الخيار">×</button>
-                    </div>
+                    <button type="button" onclick="deleteWheelOption(${idx})"
+                        class="w-8 h-8 rounded-lg bg-iraq-red/20 hover:bg-iraq-red/40 text-red-400 font-black" aria-label="حذف الخيار">×</button>
                 </div>
             `).join('');
+            drawWheel();
+        }
+
+        function updateWheelPrompt() {
+            document.getElementById('wheelResultText').textContent = wheelOptions.length
+                ? 'لفّ العجلة حتى تطلع النتيجة! 🎯'
+                : 'أضف خياراتك لتدوير العجلة.';
         }
 
         window.addWheelOption = function() {
-            const option = prompt('أدخل خياراً جديداً للعجلة:');
-            if (option === null) return;
-            const trimmed = option.trim();
+            if (isSpinning) return;
+            const input = document.getElementById('wheelOptionInput');
+            const trimmed = input.value.trim();
             if (!trimmed) {
                 showToast('لا يمكن إضافة خيار فارغ!', 'fa-circle-xmark text-iraq-red');
                 return;
             }
             wheelOptions.push(trimmed);
-            saveData();
-            renderWheelAdminControls();
-            drawWheel();
-            showToast('تمت إضافة خيار للعجلة.');
-        };
-
-        window.editWheelOption = function(index) {
-            if (!wheelOptions[index]) return;
-            const option = prompt('عدّل خيار العجلة:', wheelOptions[index]);
-            if (option === null) return;
-            const trimmed = option.trim();
-            if (!trimmed) {
-                showToast('لا يمكن ترك الخيار فارغاً!', 'fa-circle-xmark text-iraq-red');
-                return;
-            }
-            wheelOptions[index] = trimmed;
-            saveData();
-            renderWheelAdminControls();
-            drawWheel();
-            showToast('تم تعديل خيار العجلة.');
+            input.value = '';
+            updateWheelPrompt();
+            renderWheelOptions();
         };
 
         window.deleteWheelOption = function(index) {
-            if (!wheelOptions[index]) return;
-            if (wheelOptions.length <= 1) {
-                showToast('يجب إبقاء خيار واحد على الأقل في العجلة.', 'fa-circle-xmark text-iraq-red');
-                return;
-            }
-            if (!confirm(`هل تريد حذف خيار "${wheelOptions[index]}"؟`)) return;
+            if (isSpinning) return;
+            if (!Number.isInteger(index) || index < 0 || index >= wheelOptions.length) return;
             wheelOptions.splice(index, 1);
-            saveData();
-            renderWheelAdminControls();
-            drawWheel();
-            showToast('تم حذف خيار العجلة.');
-        };
-
-        function loadWheelOptionsForMode() {
-            renderWheelAdminControls();
-            drawWheel();
+            updateWheelPrompt();
+            renderWheelOptions();
         }
 
         const tttWinningLines = [
@@ -3671,10 +3914,18 @@
                 openUserProfileModal();
                 return;
             }
-            const notes = [{ author, text }, ...(char.notes || [])];
+            const updatedNotes = [{ author, text }, ...normalizeCharacterNotes(char.notes)];
             try {
-                await upsertCharacterRecord(char, { notes });
-                char.notes = notes;
+                const { data, error } = await sb
+                    .from('characters')
+                    .update({ notes: updatedNotes })
+                    .eq('id', String(char.id))
+                    .select('id')
+                    .maybeSingle();
+                if (error) throw error;
+                if (!data) throw new Error('لم يتم العثور على الشخصية في Supabase.');
+
+                char.notes = updatedNotes;
                 renderCharacters();
                 showToast('تمت إضافة ملاحظتك بنجاح!');
             } catch (error) {
@@ -3776,8 +4027,166 @@
             }
         };
 
+        function renderDailyStory(chooseAnother = false) {
+            const content = document.getElementById('dailyStoryContent');
+            const emptyMessage = document.getElementById('dailyStoryEmpty');
+            if (!content || !emptyMessage) return;
+            if (diaries.length === 0) {
+                dailyStoryId = null;
+                content.innerHTML = '';
+                emptyMessage.classList.remove('hidden');
+                content.classList.add('hidden');
+                return;
+            }
+
+            let story = diaries.find(item => String(item.id) === String(dailyStoryId));
+            if (chooseAnother || !story) {
+                const options = chooseAnother && diaries.length > 1
+                    ? diaries.filter(item => String(item.id) !== String(dailyStoryId))
+                    : diaries;
+                story = options[Math.floor(Math.random() * options.length)];
+                dailyStoryId = story.id;
+            }
+
+            emptyMessage.classList.add('hidden');
+            content.classList.remove('hidden');
+            content.innerHTML = `
+                ${story.image ? `
+                    <button type="button" class="shrink-0" onclick="openDiaryLightbox(this.querySelector('img').src)">
+                        <img src="${escapeHTML(story.image)}" alt="${escapeHTML(story.title || 'صورة سالفة اليوم')}"
+                            class="w-full sm:w-40 h-36 object-cover rounded-xl border border-iraq-border">
+                    </button>
+                ` : ''}
+                <div class="min-w-0">
+                    ${story.title ? `<h3 class="text-base font-black text-amber-200 mb-1">${escapeHTML(story.title)}</h3>` : ''}
+                    <p class="text-sm leading-relaxed text-neutral-200">${escapeHTML(story.content || 'موقف من يوميات الجامعة.')}</p>
+                    <p class="mt-2 text-xs text-neutral-500">${escapeHTML(story.date || '')}</p>
+                </div>
+            `;
+        }
+
+        window.selectDailyStory = function(chooseAnother = true) {
+            renderDailyStory(chooseAnother);
+        };
+
+        function getDiaryTimestamp(diary) {
+            const value = diary.created_at || diary.date;
+            if (!value) return null;
+            const timestamp = new Date(value);
+            return Number.isNaN(timestamp.getTime()) ? null : timestamp;
+        }
+
+        function renderMemoriesGallery() {
+            const container = document.getElementById('memoriesGalleryContent');
+            if (!container) return;
+            const memories = diaries.filter(diary => diary.image);
+            if (memories.length === 0) {
+                container.innerHTML = '<p id="memoriesGalleryEmpty" class="text-center text-sm text-neutral-500">لا توجد صور في اليوميات بعد.</p>';
+                return;
+            }
+
+            const groups = new Map();
+            memories.forEach(diary => {
+                const date = getDiaryTimestamp(diary);
+                const key = date
+                    ? `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`
+                    : 'unknown';
+                if (!groups.has(key)) groups.set(key, { date, diaries: [] });
+                groups.get(key).diaries.push(diary);
+            });
+            container.innerHTML = [...groups.entries()]
+                .sort(([first], [second]) => {
+                    if (first === 'unknown') return 1;
+                    if (second === 'unknown') return -1;
+                    return second.localeCompare(first);
+                })
+                .map(([key, group]) => {
+                    const monthLabel = group.date
+                        ? new Intl.DateTimeFormat('ar-IQ', { month: 'long', year: 'numeric' }).format(group.date)
+                        : 'تاريخ غير محدد';
+                    return `
+                        <section aria-labelledby="gallery-${key}">
+                            <h3 id="gallery-${key}" class="text-lg font-black text-iraq-lightgreen mb-3">${monthLabel}</h3>
+                            <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+                                ${group.diaries.map(diary => `
+                                    <button type="button" onclick="openDiaryLightbox(this.querySelector('img').src)"
+                                        class="group relative overflow-hidden rounded-xl border border-iraq-border text-right">
+                                        <img src="${escapeHTML(diary.image)}" alt="${escapeHTML(diary.title || 'ذكرى من يوميات الجامعة')}"
+                                            loading="lazy" class="w-full h-36 sm:h-44 object-cover transition group-hover:scale-105">
+                                        <span class="absolute inset-x-0 bottom-0 bg-black/75 px-2 py-1.5 text-xs text-white truncate">
+                                            ${escapeHTML(diary.title || 'ذكرى جامعية')}
+                                        </span>
+                                    </button>
+                                `).join('')}
+                            </div>
+                        </section>
+                    `;
+                }).join('');
+        }
+
+        const diaryReactionOptions = ['😂', '❤️', '💀'];
+
+        window.toggleDiaryReaction = async function(id, emoji) {
+            const diary = diaries.find(item => String(item.id) === String(id));
+            if (!diary || !diaryReactionOptions.includes(emoji)) return;
+            try {
+                const visitor = getVisitorId();
+                const existing = Array.isArray(diary.reactions) ? diary.reactions : [];
+                const currentReaction = existing.find(reaction => reaction.visitor_id === visitor);
+                const reactions = existing.filter(reaction => reaction.visitor_id !== visitor);
+                if (!currentReaction || currentReaction.emoji !== emoji) {
+                    reactions.push({ visitor_id: visitor, emoji });
+                }
+                const { data, error } = await sb
+                    .from('diaries')
+                    .update({ reactions })
+                    .eq('id', diary.id)
+                    .select()
+                    .single();
+                if (error) throw error;
+                const index = diaries.indexOf(diary);
+                if (index !== -1) diaries[index] = mapDiary(data);
+                renderDiaries();
+            } catch (error) {
+                console.error('Diary reaction update failed:', error);
+                showToast('تعذر حفظ التفاعل: ' + (error?.message || String(error)), 'fa-circle-xmark text-iraq-red');
+            }
+        };
+
+        window.submitDiaryComment = async function(event, id) {
+            event.preventDefault();
+            const diary = diaries.find(item => String(item.id) === String(id));
+            const form = event.currentTarget;
+            const input = form.querySelector('textarea');
+            const text = input.value.trim();
+            if (!diary || !text) return;
+            try {
+                const comments = Array.isArray(diary.comments) ? diary.comments : [];
+                const nextComments = [...comments, {
+                    visitor_id: getVisitorId(),
+                    author: currentUserProfile?.name || 'زائر',
+                    text,
+                    created_at: new Date().toISOString()
+                }];
+                const { data, error } = await sb
+                    .from('diaries')
+                    .update({ comments: nextComments })
+                    .eq('id', diary.id)
+                    .select()
+                    .single();
+                if (error) throw error;
+                const index = diaries.indexOf(diary);
+                if (index !== -1) diaries[index] = mapDiary(data);
+                renderDiaries();
+            } catch (error) {
+                console.error('Diary comment update failed:', error);
+                showToast('تعذر حفظ التعليق: ' + (error?.message || String(error)), 'fa-circle-xmark text-iraq-red');
+            }
+        };
+
         function renderDiaries() {
             const grid = document.getElementById('diariesGrid');
+            if (!grid) return;
             grid.innerHTML = diaries.map(d => {
                 let topAccent = 'border-t-iraq-red';
                 let badge = 'bg-iraq-red/20 text-red-400 border-iraq-red/30';
@@ -3798,6 +4207,26 @@
                 const badgeHtml = d.theme ? `
                     <span class="text-[11px] font-bold px-3 py-1 rounded-full border ${badge}">${badgeLabel}</span>
                 ` : '';
+                const reactions = Array.isArray(d.reactions) ? d.reactions : [];
+                const comments = Array.isArray(d.comments) ? d.comments : [];
+                const myReaction = reactions.find(reaction => visitorId && reaction.visitor_id === visitorId)?.emoji;
+                const quickReactionsHtml = diaryReactionOptions.map(emoji => {
+                    const count = reactions.filter(reaction => reaction.emoji === emoji).length;
+                    const selected = myReaction === emoji;
+                    return `
+                        <button type="button" onclick='toggleDiaryReaction(${JSON.stringify(d.id)}, ${JSON.stringify(emoji)})'
+                            aria-label="تفاعل ${emoji} وعدد التفاعلات ${count}" aria-pressed="${selected}"
+                            class="inline-flex items-center gap-1 px-3 py-1.5 rounded-full border text-sm transition ${selected ? 'bg-iraq-red/20 border-iraq-red/50' : 'bg-black/50 border-iraq-border hover:border-amber-300'}">
+                            <span>${emoji}</span><span class="text-xs text-neutral-300">${count}</span>
+                        </button>
+                    `;
+                }).join('');
+                const commentsHtml = comments.map(comment => `
+                    <div class="rounded-lg bg-black/40 px-3 py-2">
+                        <p class="text-xs font-bold text-iraq-lightgreen">${escapeHTML(comment.author || 'زائر')}</p>
+                        <p class="mt-1 text-sm text-neutral-200 whitespace-pre-wrap">${escapeHTML(comment.text || '')}</p>
+                    </div>
+                `).join('');
                 return `
                     <article class="bg-iraq-card rounded-3xl p-5 border border-iraq-border border-t-4 ${topAccent} card-hover flex flex-col">
                         <div class="flex items-center justify-between mb-3">
@@ -3850,10 +4279,115 @@
                                 <span class="text-xs text-neutral-500 font-bold">#حگين_الجامعة</span>
                             </div>
                         </div>
+                        <div class="flex items-center gap-2 mt-4" aria-label="تفاعلات سريعة">
+                            ${quickReactionsHtml}
+                        </div>
+                        <details class="mt-3 rounded-xl border border-iraq-border bg-black/30">
+                            <summary class="cursor-pointer px-3 py-2.5 text-sm font-bold text-neutral-200">
+                                التعليقات (${comments.length})
+                            </summary>
+                            <div class="space-y-2 px-3 pb-3">
+                                ${commentsHtml || '<p class="text-xs text-neutral-500">لا توجد تعليقات بعد.</p>'}
+                                <form onsubmit='submitDiaryComment(event, ${JSON.stringify(d.id)})' class="flex gap-2 pt-2">
+                                    <textarea required maxlength="500" rows="1" placeholder="اكتب تعليقاً..."
+                                        class="min-w-0 flex-1 resize-y rounded-lg bg-black border border-iraq-border px-3 py-2 text-sm text-white outline-none focus:border-iraq-lightgreen"></textarea>
+                                    <button type="submit" class="shrink-0 rounded-lg bg-iraq-green px-3 py-2 text-xs font-bold text-white hover:bg-iraq-lightgreen">
+                                        إرسال
+                                    </button>
+                                </form>
+                            </div>
+                        </details>
                     </article>
                 `;
             }).join('');
+            renderDailyStory();
+            renderMemoriesGallery();
         }
+
+        function renderPhotoChallenges() {
+            const grid = document.getElementById('photoChallengesGrid');
+            if (!grid) return;
+            if (photoChallengesLoadError) {
+                grid.innerHTML = `<p class="col-span-full text-center text-sm text-red-300">تعذر تحميل صور التحدي: ${escapeHTML(photoChallengesLoadError.message || 'خطأ Supabase')}</p>`;
+                return;
+            }
+            if (photoChallenges.length === 0) {
+                grid.innerHTML = '<p id="photoChallengesEmpty" class="col-span-full text-center text-sm text-neutral-500">لا توجد صور مشاركة حتى الآن.</p>';
+                return;
+            }
+
+            const currentVisitorId = getVisitorId();
+            grid.innerHTML = [...photoChallenges]
+                .sort((first, second) => {
+                    const firstDate = new Date(first.created_at || 0).getTime() || 0;
+                    const secondDate = new Date(second.created_at || 0).getTime() || 0;
+                    return secondDate - firstDate;
+                })
+                .map(challenge => {
+                    const alreadyVoted = challenge.voted_by.includes(currentVisitorId);
+                    return `
+                        <article class="overflow-hidden rounded-2xl bg-iraq-card border border-iraq-border card-hover">
+                            <button type="button" onclick="openDiaryLightbox(this.querySelector('img').src)" class="block w-full">
+                                <img src="${escapeHTML(challenge.image_url)}" alt="${escapeHTML(challenge.title)}"
+                                    loading="lazy" class="w-full h-52 object-cover">
+                            </button>
+                            <div class="p-4">
+                                <h3 class="font-black text-white">${escapeHTML(challenge.title)}</h3>
+                                <p class="mt-1 text-xs text-neutral-400">بواسطة ${escapeHTML(challenge.owner_name)}</p>
+                                <button type="button" onclick="votePhotoChallenge(${JSON.stringify(challenge.id)})"
+                                    ${alreadyVoted || votingPhotoChallengeIds.has(String(challenge.id)) ? 'disabled' : ''}
+                                    class="mt-4 inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-bold transition ${alreadyVoted ? 'bg-iraq-red/20 text-red-300' : 'bg-black/50 text-white hover:bg-iraq-red/20 hover:text-red-300'} disabled:cursor-not-allowed disabled:opacity-70">
+                                    <span aria-hidden="true">❤️</span>
+                                    <span>${challenge.votes}</span>
+                                    <span>${alreadyVoted ? 'صوّتت' : 'تصويت'}</span>
+                                </button>
+                            </div>
+                        </article>
+                    `;
+                }).join('');
+        }
+
+        window.votePhotoChallenge = async function(id) {
+            const challenge = photoChallenges.find(item => String(item.id) === String(id));
+            if (!challenge) return;
+            const key = String(challenge.id);
+            if (votingPhotoChallengeIds.has(key)) return;
+            votingPhotoChallengeIds.add(key);
+            renderPhotoChallenges();
+            try {
+                const currentVisitorId = getVisitorId();
+                if (challenge.voted_by.includes(currentVisitorId)) {
+                    showToast('لقد صوّت لهذه الصورة من قبل.', 'fa-circle-xmark text-iraq-red');
+                    return;
+                }
+                const votedBy = [...challenge.voted_by, currentVisitorId];
+                const { data, error } = await sb
+                    .from('photo_challenges')
+                    .update({
+                        votes: challenge.votes + 1,
+                        voted_by: votedBy
+                    })
+                    .eq('id', challenge.id)
+                    .not('voted_by', 'cs', JSON.stringify([currentVisitorId]))
+                    .select()
+                    .maybeSingle();
+                if (error) throw error;
+                if (!data) {
+                    showToast('لقد صوّت لهذه الصورة من قبل.', 'fa-circle-xmark text-iraq-red');
+                    await refreshSupabaseData();
+                    return;
+                }
+                const index = photoChallenges.indexOf(challenge);
+                if (index !== -1) photoChallenges[index] = mapPhotoChallenge(data);
+                renderPhotoChallenges();
+            } catch (error) {
+                console.error('Photo challenge vote failed:', error);
+                showToast('تعذر حفظ التصويت: ' + (error?.message || String(error)), 'fa-circle-xmark text-iraq-red');
+            } finally {
+                votingPhotoChallengeIds.delete(key);
+                renderPhotoChallenges();
+            }
+        };
 
         window.toggleLike = async function(id) {
             const d = diaries.find(item => item.id === id);
@@ -3996,10 +4530,16 @@
 
         window.openChatWidget = function() {
             document.getElementById('chatPanel').classList.remove('hidden');
+            document.body.classList.add('chat-open');
             const box = document.getElementById('chatMessages');
             requestAnimationFrame(() => {
                 box.scrollTop = box.scrollHeight;
             });
+        };
+
+        window.closeChatWidget = function() {
+            document.getElementById('chatPanel').classList.add('hidden');
+            document.body.classList.remove('chat-open');
         };
 
         window.deleteChatMessage = async function(id) {
@@ -4037,8 +4577,10 @@
             renderChat();
             renderPolls();
             renderDictionary();
+            renderGuessWhoGame();
             renderConfessions();
-            drawWheel();
+            renderPhotoChallenges();
+            renderWheelOptions();
             updateStats();
             updateHonorRoll();
             updateAdminModeUI();
@@ -4238,9 +4780,19 @@
                 });
             });
 
+            document.getElementById('wheelOptionForm').addEventListener('submit', event => {
+                event.preventDefault();
+                window.addWheelOption();
+            });
+            document.getElementById('nextGuessWhoBtn').addEventListener('click', () => renderGuessWhoGame(true));
+
             // تدوير العجلة
             document.getElementById('spinWheelBtn').addEventListener('click', () => {
                 if (isSpinning) return;
+                if (wheelOptions.length === 0) {
+                    updateWheelPrompt();
+                    return;
+                }
                 isSpinning = true;
                 const btn = document.getElementById('spinWheelBtn');
                 btn.disabled = true;
@@ -4294,6 +4846,7 @@
                     if (error) throw error;
                     dictionary.unshift(mapDictionaryEntry(data));
                     renderDictionary();
+                    renderGuessWhoGame(true);
                     e.target.reset();
                     dictFormContainer.classList.add('hidden');
                     showToast('تمت إضافة المصطلح لقاموس حگين!');
@@ -4559,6 +5112,8 @@
                             date: `اليوم • ${timeStr}`,
                             likes: 0,
                             liked_by: [],
+                            reactions: [],
+                            comments: [],
                             image_url: imageUrl
                         })
                         .select()
@@ -4576,10 +5131,72 @@
                 }
             });
 
+            document.getElementById('photoChallengeForm').addEventListener('submit', async event => {
+                event.preventDefault();
+                const form = event.currentTarget;
+                const submitButton = form.querySelector('button[type="submit"]');
+                const file = document.getElementById('photoChallengeFile').files[0];
+                const imageUrlInput = document.getElementById('photoChallengeUrl');
+                const rawImageUrl = imageUrlInput.value.trim();
+                if (!file && !rawImageUrl) {
+                    showToast('اختر صورة أو أضف رابطها أولاً.', 'fa-circle-xmark text-iraq-red');
+                    return;
+                }
+
+                let uploadedImageUrl = '';
+                submitButton.disabled = true;
+                try {
+                    let imageUrl = rawImageUrl;
+                    if (file) {
+                        const optimizedImage = await processImageFile(file);
+                        imageUrl = await uploadDataUrlToStorage(optimizedImage, 'photo-challenge');
+                        uploadedImageUrl = imageUrl;
+                    } else {
+                        const parsedUrl = new URL(rawImageUrl);
+                        if (parsedUrl.protocol !== 'http:' && parsedUrl.protocol !== 'https:') {
+                            throw new Error('رابط الصورة يجب أن يبدأ بـ http أو https.');
+                        }
+                    }
+
+                    const { data, error } = await sb
+                        .from('photo_challenges')
+                        .insert({
+                            title: document.getElementById('photoChallengeTitle').value.trim(),
+                            owner_name: document.getElementById('photoChallengeOwner').value.trim(),
+                            image_url: imageUrl,
+                            votes: 0,
+                            voted_by: []
+                        })
+                        .select()
+                        .single();
+                    if (error) throw error;
+                    photoChallengesLoadError = null;
+                    photoChallenges.unshift(mapPhotoChallenge(data));
+                    renderPhotoChallenges();
+                    form.reset();
+                    showToast('تمت إضافة صورتك للتحدي!');
+                } catch (error) {
+                    console.error('Photo challenge submission failed:', error);
+                    if (uploadedImageUrl) {
+                        try {
+                            await removeStorageImage(uploadedImageUrl);
+                        } catch (cleanupError) {
+                            console.error('Photo challenge upload cleanup failed:', cleanupError);
+                        }
+                    }
+                    showToast('تعذرت مشاركة الصورة: ' + (error?.message || String(error)), 'fa-circle-xmark text-iraq-red');
+                } finally {
+                    submitButton.disabled = false;
+                }
+            });
+
             // الدردشة العائمة
             const chatPanel = document.getElementById('chatPanel');
-            document.getElementById('chatToggleBtn').addEventListener('click', () => chatPanel.classList.toggle('hidden'));
-            document.getElementById('closeChatBtn').addEventListener('click', () => chatPanel.classList.add('hidden'));
+            document.getElementById('chatToggleBtn').addEventListener('click', () => {
+                if (chatPanel.classList.contains('hidden')) window.openChatWidget();
+                else window.closeChatWidget();
+            });
+            document.getElementById('closeChatBtn').addEventListener('click', window.closeChatWidget);
 
             document.getElementById('chatForm').addEventListener('submit', async (e) => {
                 e.preventDefault();
