@@ -1392,7 +1392,7 @@
                 role: row.role || '',
                 tier: normalizeTier(row.tier),
                 bio: row.bio || '',
-                avatar: row.avatar || row.avatar_url || null,
+                avatar: row.avatar || row.avatar_url || row.image_url || null,
                 image_url: row.image_url || row.avatar_url || row.avatar || '',
                 ratings: Array.isArray(row.ratings) ? row.ratings : [],
                 notes: Array.isArray(row.notes) ? row.notes : []
@@ -1699,13 +1699,16 @@
             if (!file || !file.type.startsWith('image/')) {
                 throw new Error('يرجى اختيار ملف صورة صالح.');
             }
-            const safeFileName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_') || 'avatar';
-            const filePath = `characters/${characterId}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}-${safeFileName}`;
+            const rawExtension = file.name.split('.').pop() || 'png';
+            const extension = /^[a-z0-9]+$/i.test(rawExtension) ? rawExtension.toLowerCase() : 'png';
+            const safeCharacterId = String(characterId).replace(/[^a-z0-9]/gi, '') || 'character';
+            const filePath = `char_${safeCharacterId}_${Date.now()}.${extension}`;
             const { error } = await sb.storage
                 .from('images')
-                .upload(filePath, file, { upsert: false });
+                .upload(filePath, file, { upsert: true });
             if (error) throw error;
-            return sb.storage.from('images').getPublicUrl(filePath).data.publicUrl;
+            const { data: urlData } = sb.storage.from('images').getPublicUrl(filePath);
+            return urlData.publicUrl;
         }
 
         function getStickerUrl(key) {
@@ -3519,9 +3522,16 @@
                     return;
                 }
                 try {
-                    const publicUrl = await uploadCharacterImage(file, char.id);
+                    let publicUrl;
+                    try {
+                        publicUrl = await uploadCharacterImage(file, char.id);
+                    } catch (error) {
+                        console.error('Upload error:', error);
+                        showToast('فشل رفع الصورة: ' + (error?.message || String(error)), 'fa-circle-xmark text-iraq-red');
+                        return;
+                    }
                     if (!isAdminMode) return;
-                    const { error: saveError } = await sb
+                    const { error: dbError } = await sb
                         .from('characters')
                         .upsert({
                             id: String(char.id),
@@ -3531,7 +3541,11 @@
                             tier: char.tier || 'third'
                         }, { onConflict: 'id' })
                         .select();
-                    if (saveError) throw saveError;
+                    if (dbError) {
+                        console.error('DB Save error:', dbError);
+                        showToast('فشل حفظ الصورة في الجدول: ' + dbError.message, 'fa-circle-xmark text-iraq-red');
+                        return;
+                    }
                     char.image_url = publicUrl;
                     char.avatar = publicUrl;
                     await saveData();
