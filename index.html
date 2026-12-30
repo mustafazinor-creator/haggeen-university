@@ -322,10 +322,16 @@
                     <p class="text-neutral-400 mt-1 text-sm sm:text-base">مقسمين حسب علاقتنا بيهم! قيّمهم بالنجوم وأضف ملاحظاتك.</p>
                 </div>
 
-                <button id="openAddCharModal" class="hidden self-start md:self-auto px-5 py-2.5 rounded-xl bg-iraq-card hover:bg-neutral-800 border border-iraq-border text-white font-bold text-sm flex items-center gap-2 shadow-md transition">
-                    <i class="fa-solid fa-user-plus text-iraq-lightgreen"></i>
-                    <span>إضافة شخصية جديدة</span>
-                </button>
+                <div class="flex flex-wrap justify-center gap-2">
+                    <button id="openAddCharModal" class="hidden self-start md:self-auto px-5 py-2.5 rounded-xl bg-iraq-card hover:bg-neutral-800 border border-iraq-border text-white font-bold text-sm flex items-center gap-2 shadow-md transition">
+                        <i class="fa-solid fa-user-plus text-iraq-lightgreen"></i>
+                        <span>إضافة شخصية جديدة</span>
+                    </button>
+                    <button id="syncCharactersBtn" type="button" class="hidden self-start md:self-auto px-5 py-2.5 rounded-xl bg-iraq-green hover:bg-iraq-lightgreen border border-iraq-border text-white font-bold text-sm flex items-center gap-2 shadow-md transition disabled:opacity-50">
+                        <i class="fa-solid fa-cloud-arrow-up"></i>
+                        <span>مزامنة جميع الشخصيات مع Supabase</span>
+                    </button>
+                </div>
             </div>
 
             <!-- أزرار التصفية -->
@@ -1430,6 +1436,23 @@
             };
         }
 
+        function mergeCharacterRows(localCharacters, cloudRows) {
+            const mergedCharacters = [...localCharacters];
+            cloudRows.map(mapCharacter).forEach(cloudCharacter => {
+                const index = mergedCharacters.findIndex(character =>
+                    String(character.id) === String(cloudCharacter.id) ||
+                    String(character.charId) === String(cloudCharacter.id) ||
+                    String(character.id) === String(cloudCharacter.charId)
+                );
+                if (index === -1) {
+                    mergedCharacters.push(cloudCharacter);
+                } else {
+                    mergedCharacters[index] = { ...mergedCharacters[index], ...cloudCharacter };
+                }
+            });
+            return mergedCharacters;
+        }
+
         async function loadSupabaseData() {
             const [charactersResult, chatResult, pollsResult, confessionsResult] = await Promise.all([
                 sb.from('characters').select('*').order('id', { ascending: true }),
@@ -1444,26 +1467,52 @@
             const cloudCharacters = charactersResult.data || [];
             if (cloudCharacters.length > 0) {
                 ensureCharacterIds();
-                const mergedCharacters = [...characters];
-                cloudCharacters.map(mapCharacter).forEach(cloudCharacter => {
-                    const index = mergedCharacters.findIndex(character =>
-                        String(character.id) === String(cloudCharacter.id) ||
-                        String(character.charId) === String(cloudCharacter.id) ||
-                        String(character.id) === String(cloudCharacter.charId)
-                    );
-                    if (index === -1) {
-                        mergedCharacters.push(cloudCharacter);
-                    } else {
-                        mergedCharacters[index] = { ...mergedCharacters[index], ...cloudCharacter };
-                    }
-                });
-                characters = mergedCharacters;
+                characters = mergeCharacterRows(characters, cloudCharacters);
             }
             messages = (chatResult.data || []).map(mapChatMessage);
             polls = (pollsResult.data || []).map(mapPoll);
             confessions = (confessionsResult.data || []).map(mapConfession);
             refreshCloudStateUI();
             clearLegacyCloudStorage();
+        }
+
+        async function syncAllCharactersToSupabase() {
+            if (!isAdminMode) return;
+            const button = document.getElementById('syncCharactersBtn');
+            button.disabled = true;
+            try {
+                ensureCharacterIds();
+                const { data, error } = await sb.from('characters').select('*');
+                if (error) throw error;
+
+                const syncedCharacters = mergeCharacterRows(characters, data || []);
+                const payload = syncedCharacters.map(char => ({
+                    id: char.id,
+                    name: char.name || '',
+                    bio: char.bio || '',
+                    image_url: getCharacterStorageImageUrl(char),
+                    tier: char.tier || 'third'
+                }));
+                if (payload.length === 0) {
+                    showToast('لا توجد شخصيات لمزامنتها.', 'fa-circle-xmark text-iraq-red');
+                    return;
+                }
+
+                const { error: upsertError } = await sb
+                    .from('characters')
+                    .upsert(payload, { onConflict: 'id', ignoreDuplicates: true });
+                if (upsertError) throw upsertError;
+
+                characters = syncedCharacters;
+                await saveData();
+                renderCharacters();
+                showToast(`تمت مزامنة ${payload.length} شخصية مع Supabase.`);
+            } catch (error) {
+                console.error(error);
+                showToast('تعذرت مزامنة الشخصيات: ' + (error?.message || error?.error_description || String(error)), 'fa-circle-xmark text-iraq-red');
+            } finally {
+                button.disabled = false;
+            }
         }
 
         async function initializeCloudSync() {
@@ -1491,6 +1540,7 @@
                 `fa-solid ${isAdminMode ? 'fa-lock-open' : 'fa-lock'} ml-1.5`;
             document.getElementById('clearChatBtn').classList.toggle('hidden', !isAdminMode);
             document.getElementById('openAddCharModal').classList.remove('hidden');
+            document.getElementById('syncCharactersBtn').classList.toggle('hidden', !isAdminMode);
             document.getElementById('addPollBtn').classList.toggle('hidden', !isAdminMode);
             document.getElementById('toggleTextEditModeBtn').classList.toggle('hidden', !isAdminMode);
             document.getElementById('mobileToggleTextEditModeBtn').classList.toggle('hidden', !isAdminMode);
@@ -3233,6 +3283,7 @@
             document.querySelectorAll('.ttt-cell').forEach(cell => {
                 cell.addEventListener('click', () => playTttMove(Number(cell.dataset.cell)));
             });
+            document.getElementById('syncCharactersBtn').addEventListener('click', syncAllCharactersToSupabase);
             document.getElementById('addPollBtn').addEventListener('click', openCreatePollModal);
             document.getElementById('closeCreatePollModal').addEventListener('click', closeCreatePollModal);
             document.getElementById('cancelCreatePollBtn').addEventListener('click', () => {
