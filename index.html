@@ -3443,18 +3443,22 @@
                 try {
                     const { data, error } = await sb
                         .from('confessions')
-                        .insert([{ text, time: `اليوم • ${timeStr}` }])
+                        .insert({ text, time: `اليوم • ${timeStr}` })
                         .select()
                         .single();
-                    if (error) throw error;
+                    if (error) {
+                        console.error('Confession error:', error);
+                        showToast('خطأ في الاعتراف: ' + (error?.message || 'تحقق من الحقول'));
+                        return;
+                    }
                     confessions.unshift(mapConfession(data));
                     await saveData();
                     renderConfessions();
                     e.target.reset();
                     showToast('تم نشر اعترافك بسرية تامة!');
                 } catch (error) {
-                    console.error('Confession insert failed:', error);
-                    showToast('تعذر نشر الاعتراف في Supabase.', 'fa-circle-xmark text-iraq-red');
+                    console.error('Confession error:', error);
+                    showToast('خطأ في الاعتراف: ' + (error?.message || 'تحقق من الحقول'));
                 }
             });
             document.getElementById('confessionsLoadMoreBtn').addEventListener('click', () => {
