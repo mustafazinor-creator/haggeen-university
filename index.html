@@ -1443,7 +1443,21 @@
 
             const cloudCharacters = charactersResult.data || [];
             if (cloudCharacters.length > 0) {
-                characters = cloudCharacters.map(mapCharacter);
+                ensureCharacterIds();
+                const mergedCharacters = [...characters];
+                cloudCharacters.map(mapCharacter).forEach(cloudCharacter => {
+                    const index = mergedCharacters.findIndex(character =>
+                        String(character.id) === String(cloudCharacter.id) ||
+                        String(character.charId) === String(cloudCharacter.id) ||
+                        String(character.id) === String(cloudCharacter.charId)
+                    );
+                    if (index === -1) {
+                        mergedCharacters.push(cloudCharacter);
+                    } else {
+                        mergedCharacters[index] = { ...mergedCharacters[index], ...cloudCharacter };
+                    }
+                });
+                characters = mergedCharacters;
             }
             messages = (chatResult.data || []).map(mapChatMessage);
             polls = (pollsResult.data || []).map(mapPoll);
@@ -1590,26 +1604,58 @@
                 if (existingTimer) clearTimeout(existingTimer);
                 inlineBioSaveTimers.set(
                     char.charId,
-                    setTimeout(() => saveCharacterBio(char.charId, char.bio), 400)
+                    setTimeout(() => {
+                        inlineBioSaveTimers.delete(char.charId);
+                        saveCharacterBio(char, char.bio).catch(error => {
+                            console.error(error);
+                            showToast('تعذر حفظ النبذة: ' + (error?.message || String(error)), 'fa-circle-xmark text-iraq-red');
+                        });
+                    }, 400)
                 );
             }
             saveData();
         }
 
-        async function saveCharacterBio(charId, bio) {
-            inlineBioSaveTimers.delete(charId);
-            try {
-                const { error } = await sb
-                    .from('characters')
-                    .update({ bio })
-                    .eq('id', charId);
-                if (error) throw error;
-                return true;
-            } catch (error) {
-                console.error(error);
-                showToast('تعذر الحفظ: ' + error.message);
-                return false;
+        function getCharacterStorageImageUrl(char) {
+            return [char.image_url, char.avatar].find(imageUrl =>
+                typeof imageUrl === 'string' &&
+                imageUrl &&
+                !imageUrl.startsWith('blob:') &&
+                !imageUrl.startsWith('data:')
+            ) || '';
+        }
+
+        async function upsertCharacterRecord(char, updates = {}) {
+            const { error } = await sb
+                .from('characters')
+                .upsert({
+                    id: char.id,
+                    name: char.name,
+                    bio: updates.bio !== undefined ? updates.bio : char.bio,
+                    image_url: updates.image_url !== undefined
+                        ? updates.image_url
+                        : getCharacterStorageImageUrl(char),
+                    tier: char.tier || 'third'
+                }, { onConflict: 'id' });
+            if (error) throw error;
+        }
+
+        async function saveCharacterBio(char, newBio) {
+            await upsertCharacterRecord(char, { bio: newBio });
+            return true;
+        }
+
+        async function uploadCharacterImage(file, characterId) {
+            if (!file || !file.type.startsWith('image/')) {
+                throw new Error('يرجى اختيار ملف صورة صالح.');
             }
+            const safeFileName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_') || 'avatar';
+            const filePath = `characters/${characterId}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}-${safeFileName}`;
+            const { error } = await sb.storage
+                .from('images')
+                .upload(filePath, file, { upsert: false });
+            if (error) throw error;
+            return sb.storage.from('images').getPublicUrl(filePath).data.publicUrl;
         }
 
         function getStickerUrl(key) {
@@ -2882,7 +2928,7 @@
                         name: char.name,
                         bio: char.bio,
                         tier,
-                        image_url: char.image_url || ''
+                        image_url: getCharacterStorageImageUrl(char)
                     }, { onConflict: 'id' });
                 if (error) throw error;
                 char.tier = tier;
@@ -2927,15 +2973,15 @@
                 return;
             }
             try {
-                const saved = await saveCharacterBio(char.charId, trimmed);
+                const saved = await saveCharacterBio(char, trimmed);
                 if (!saved) return;
                 char.bio = trimmed;
                 await saveData();
                 renderCharacters();
                 showToast('تم تعديل نبذة الشخصية.');
             } catch (error) {
-                console.error('Character bio update failed:', error);
-                showToast('تعذر تحديث نبذة الشخصية.', 'fa-circle-xmark text-iraq-red');
+                console.error(error);
+                showToast('تعذر تحديث نبذة الشخصية: ' + (error?.message || String(error)), 'fa-circle-xmark text-iraq-red');
             }
         };
 
@@ -2945,14 +2991,21 @@
             document.getElementById('changeCharacterAvatarInput').click();
         };
 
-        window.deleteCharacterAvatar = function(id) {
+        window.deleteCharacterAvatar = async function(id) {
             if (!isAdminMode) return;
             const char = characters.find(item => item.id === id);
             if (!char || !char.avatar || !confirm(`هل تريد حذف صورة "${char.name}"؟`)) return;
-            delete char.avatar;
-            saveData();
-            renderCharacters();
-            showToast('تم حذف صورة الشخصية.');
+            try {
+                await upsertCharacterRecord(char, { image_url: '' });
+                delete char.avatar;
+                char.image_url = '';
+                await saveData();
+                renderCharacters();
+                showToast('تم حذف صورة الشخصية.');
+            } catch (error) {
+                console.error(error);
+                showToast('تعذر حذف صورة الشخصية: ' + (error?.message || String(error)), 'fa-circle-xmark text-iraq-red');
+            }
         };
 
         function renderDiaries() {
@@ -3415,14 +3468,17 @@
                     return;
                 }
                 try {
-                    const avatar = await processImageFile(file, 200);
+                    const imageUrl = await uploadCharacterImage(file, char.id);
                     if (!isAdminMode) return;
-                    char.avatar = avatar;
-                    saveData();
+                    await upsertCharacterRecord(char, { image_url: imageUrl });
+                    char.avatar = imageUrl;
+                    char.image_url = imageUrl;
+                    await saveData();
                     renderCharacters();
                     showToast('تم تحديث صورة الشخصية.');
                 } catch (error) {
-                    showToast(error.message, 'fa-circle-xmark text-iraq-red');
+                    console.error(error);
+                    showToast('تعذر حفظ صورة الشخصية: ' + (error?.message || String(error)), 'fa-circle-xmark text-iraq-red');
                 } finally {
                     pendingChangeCharacterId = null;
                     e.target.value = '';
@@ -3435,10 +3491,14 @@
                 const payload = {
                     name: document.getElementById('charName').value.trim(),
                     bio: document.getElementById('charBio').value.trim(),
-                    image_url: pendingCharacterAvatar || '',
+                    image_url: '',
                     tier: tier === 'third' ? 'third' : tier
                 };
                 try {
+                    const avatarFile = document.getElementById('charAvatarInput').files[0];
+                    if (avatarFile) {
+                        payload.image_url = await uploadCharacterImage(avatarFile, `new-${currentVisitorId}`);
+                    }
                     const { data, error } = await sb
                         .from('characters')
                         .insert([payload])
@@ -3454,7 +3514,7 @@
                     addCharModal.classList.add('hidden');
                     showToast(`تمت إضافة "${newChar.name}" للشخصيات!`);
                 } catch (error) {
-                    console.error('Supabase error:', error);
+                    console.error(error);
                     showToast('خطأ Supabase: ' + (error?.message || error?.error_description || 'تحقق من المفتاح والرابط'));
                 }
             });
