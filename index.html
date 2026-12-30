@@ -2011,24 +2011,28 @@
             try {
                 const { data, error } = await sb
                     .from('polls')
-                    .insert([{
+                    .insert({
                         question: cleanQuestion,
                         option_a: cleanOptions[0],
                         option_b: cleanOptions[1],
                         option_a_votes: 0,
                         option_b_votes: 0
-                    }])
+                    })
                     .select()
                     .single();
-                if (error) throw error;
+                if (error) {
+                    console.error('Poll insert error:', error);
+                    showToast('خطأ في رفع التصويت: ' + (error?.message || 'تحقق من الحقول'));
+                    return false;
+                }
                 polls.unshift(mapPoll(data));
                 await saveData();
                 renderPolls();
                 showToast('تم إنشاء التصويت الجديد.');
                 return true;
             } catch (error) {
-                console.error('Poll insert failed:', error);
-                showToast('تعذر إنشاء التصويت في Supabase.', 'fa-circle-xmark text-iraq-red');
+                console.error('Poll insert error:', error);
+                showToast('خطأ في رفع التصويت: ' + (error?.message || 'تحقق من الحقول'));
                 return false;
             }
         };
