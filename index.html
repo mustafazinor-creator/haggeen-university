@@ -3739,6 +3739,7 @@
 
         function renderCharacters() {
             ensureCharacterIds();
+            const currentUserId = currentUserProfile?.id || getVisitorId();
             const grid = document.getElementById('charactersGrid');
             const filtered = currentFilter === 'all'
                 ? characters
@@ -3769,10 +3770,19 @@
 
                 const notesHtml = char.notes.length === 0
                     ? `<p class="text-xs text-neutral-500 italic">لا توجد ملاحظات بعد.. كن أول من يكتب!</p>`
-                    : char.notes.map(n => `
+                    : char.notes.map((n, index) => `
                         <div class="bg-black/60 rounded-xl px-3 py-1.5 text-xs border border-iraq-border">
-                            <span class="font-bold text-white">${escapeHTML(n.author)}:</span>
-                            <span class="text-neutral-300">${escapeHTML(n.text)}</span>
+                            <span class="font-bold text-white">${escapeHTML(n.author || 'زائر')}:</span>
+                            <span class="text-neutral-300">${escapeHTML(n.text || '')}</span>
+                            ${isAdminMode || (
+                                n.user_id &&
+                                String(currentUserId) === String(n.user_id)
+                            ) ? `
+                                <button type="button" onclick='deleteCharacterNote(${JSON.stringify(char.id)}, ${index})'
+                                    class="mr-2 text-[10px] text-red-400 hover:text-red-300 font-bold">
+                                    حذف
+                                </button>
+                            ` : ''}
                         </div>
                     `).join('');
 
@@ -3839,6 +3849,12 @@
                             <h4 class="text-xs font-bold text-neutral-400 mb-2 flex items-center gap-1.5">
                                 <i class="fa-regular fa-comment-dots text-iraq-lightgreen"></i>
                                 الملاحظات (${char.notes.length})
+                                ${isAdminMode ? `
+                                    <button type="button" onclick='deleteAllCharacterNotes(${JSON.stringify(char.id)})'
+                                        class="mr-auto text-[10px] text-red-400 hover:text-red-300 font-bold">
+                                        حذف الكل
+                                    </button>
+                                ` : ''}
                             </h4>
                             <div class="space-y-1.5 max-h-24 overflow-y-auto custom-scroll mb-3 pl-1">
                                 ${notesHtml}
@@ -3908,22 +3924,27 @@
             if (!text) return;
             const char = characters.find(c => c.id === id);
             if (!char) return;
-            const author = currentUserProfile?.name || form.noteAuthor.value.trim();
-            if (!author) {
+            const currentUserName = currentUserProfile?.name || form.noteAuthor.value.trim();
+            if (!currentUserName) {
                 pendingProfileAction = () => window.addNote(event, id);
                 openUserProfileModal();
                 return;
             }
-            const updatedNotes = [{ author, text }, ...normalizeCharacterNotes(char.notes)];
+            const currentUserId = currentUserProfile?.id || getVisitorId();
+            const note = {
+                id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()),
+                text,
+                author: currentUserName,
+                user_id: currentUserId,
+                created_at: new Date().toISOString()
+            };
+            const updatedNotes = [note, ...normalizeCharacterNotes(char.notes)];
             try {
-                const { data, error } = await sb
+                const { error } = await sb
                     .from('characters')
                     .update({ notes: updatedNotes })
-                    .eq('id', String(char.id))
-                    .select('id')
-                    .maybeSingle();
+                    .eq('id', String(char.id));
                 if (error) throw error;
-                if (!data) throw new Error('لم يتم العثور على الشخصية في Supabase.');
 
                 char.notes = updatedNotes;
                 renderCharacters();
@@ -3931,6 +3952,54 @@
             } catch (error) {
                 console.error('Character note save failed:', error);
                 showToast('تعذر حفظ الملاحظة: ' + (error?.message || String(error)), 'fa-circle-xmark text-iraq-red');
+            }
+        };
+
+        window.deleteCharacterNote = async function(id, noteIndex) {
+            const char = characters.find(item => item.id === id);
+            if (!char) return;
+            const notes = normalizeCharacterNotes(char.notes);
+            const note = notes[noteIndex];
+            if (!note || (!isAdminMode && (
+                !note.user_id ||
+                String(currentUserProfile?.id || getVisitorId()) !== String(note.user_id)
+            ))) return;
+
+            const filteredNotes = notes.filter((_, index) => index !== noteIndex);
+            try {
+                const { error } = await sb
+                    .from('characters')
+                    .update({ notes: filteredNotes })
+                    .eq('id', String(char.id));
+                if (error) throw error;
+
+                char.notes = filteredNotes;
+                renderCharacters();
+                showToast('تم حذف الملاحظة بنجاح.');
+            } catch (error) {
+                console.error('Character note deletion failed:', error);
+                showToast('تعذر حذف الملاحظة: ' + (error?.message || String(error)), 'fa-circle-xmark text-iraq-red');
+            }
+        };
+
+        window.deleteAllCharacterNotes = async function(id) {
+            if (!isAdminMode) return;
+            const char = characters.find(item => item.id === id);
+            if (!char || !confirm(`هل تريد حذف جميع ملاحظات "${char.name}"؟`)) return;
+
+            try {
+                const { error } = await sb
+                    .from('characters')
+                    .update({ notes: [] })
+                    .eq('id', String(char.id));
+                if (error) throw error;
+
+                char.notes = [];
+                renderCharacters();
+                showToast('تم حذف جميع الملاحظات بنجاح.');
+            } catch (error) {
+                console.error('All character notes deletion failed:', error);
+                showToast('تعذر حذف الملاحظات: ' + (error?.message || String(error)), 'fa-circle-xmark text-iraq-red');
             }
         };
 
