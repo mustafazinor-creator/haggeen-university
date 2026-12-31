@@ -226,6 +226,15 @@
             .christmas-snow span,
             .christmas-lights span { animation: none; }
         }
+        body:not(.christmas-theme) .christmas-audio-toggle {
+            display: none !important;
+        }
+        body.christmas-theme #christmasAudioToggle {
+            display: inline-flex !important;
+        }
+        body.christmas-theme #mobileChristmasAudioToggle {
+            display: inline-flex !important;
+        }
         @media (max-width: 768px) {
             body {
                 padding-bottom: calc(76px + env(safe-area-inset-bottom));
@@ -254,6 +263,7 @@
     </style>
 </head>
 <body class="min-h-screen flex flex-col bg-iraq-black text-white selection:bg-iraq-red selection:text-white christmas-theme">
+    <audio id="christmas-audio" src="christmas.wav" loop preload="none"></audio>
 
     <!-- شريط العلم العراقي الدقيق في أعلى الصفحة -->
     <div class="iraq-stripe w-full fixed top-0 z-50"></div>
@@ -265,7 +275,7 @@
     <!-- شريط التنقل العلوي (Navbar) -->
     <header class="bg-black/85 backdrop-blur-md sticky top-[4px] z-40 border-b border-iraq-border">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div id="navbarContentRow" class="flex items-center justify-between min-h-[64px] py-2">
+            <div id="navbarContentRow" class="flex flex-wrap items-center justify-between gap-x-3 min-h-[64px] py-2">
                 <!-- الشعار والاسم -->
                 <a href="#home" class="flex items-center gap-3 group">
                     <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-iraq-red to-red-900 flex items-center justify-center shadow-lg border border-red-500/30 group-hover:scale-105 transition">
@@ -278,17 +288,17 @@
                 </a>
 
                 <!-- روابط سطح المكتب -->
-                <nav class="hidden 2xl:flex items-center gap-0">
-                    <a href="#home" class="px-0 py-1.5 rounded-lg text-xs font-bold text-iraq-red hover:text-white hover:bg-white/5 transition">الرئيسية</a>
-                    <a href="#honor" class="px-0 py-1.5 rounded-lg text-xs font-bold text-neutral-200 hover:text-white hover:bg-white/5 transition">لوحة الصدارة</a>
-                    <a href="#characters" class="px-0 py-1.5 rounded-lg text-xs font-bold text-neutral-200 hover:text-white hover:bg-white/5 transition">الشخصيات</a>
-                    <a href="#fun" class="px-0 py-1.5 rounded-lg text-xs font-bold text-iraq-lightgreen hover:text-white hover:bg-white/5 transition">الونسة والترفيه</a>
-                    <a href="#polls" class="px-0 py-1.5 rounded-lg text-xs font-bold text-neutral-200 hover:text-white hover:bg-white/5 transition">التصويتات</a>
-                    <a href="#diaries" class="px-0 py-1.5 rounded-lg text-xs font-bold text-neutral-200 hover:text-white hover:bg-white/5 transition">يومياتنا</a>
-                    <button type="button" onclick="openChatWidget()" class="px-0 py-1.5 rounded-lg text-xs font-bold text-neutral-200 hover:text-white hover:bg-white/5 transition">الدردشة</button>
+                <nav class="hidden xl:flex min-w-0 flex-1 flex-wrap items-center justify-center gap-x-5 gap-y-1">
+                    <a href="#home" class="whitespace-nowrap px-2 py-1.5 rounded-lg text-xs font-bold text-iraq-red hover:text-white hover:bg-white/5 transition">الرئيسية</a>
+                    <a href="#honor" class="whitespace-nowrap px-2 py-1.5 rounded-lg text-xs font-bold text-neutral-200 hover:text-white hover:bg-white/5 transition">الصدارة</a>
+                    <a href="#characters" class="whitespace-nowrap px-2 py-1.5 rounded-lg text-xs font-bold text-neutral-200 hover:text-white hover:bg-white/5 transition">الشخصيات</a>
+                    <a href="#fun" class="whitespace-nowrap px-2 py-1.5 rounded-lg text-xs font-bold text-iraq-lightgreen hover:text-white hover:bg-white/5 transition">الونسة</a>
+                    <a href="#polls" class="whitespace-nowrap px-2 py-1.5 rounded-lg text-xs font-bold text-neutral-200 hover:text-white hover:bg-white/5 transition">التصويتات</a>
+                    <a href="#diaries" class="whitespace-nowrap px-2 py-1.5 rounded-lg text-xs font-bold text-neutral-200 hover:text-white hover:bg-white/5 transition">اليوميات</a>
+                    <button type="button" onclick="openChatWidget()" class="whitespace-nowrap px-2 py-1.5 rounded-lg text-xs font-bold text-neutral-200 hover:text-white hover:bg-white/5 transition">الدردشة</button>
                     <span id="customNavLinks" class="contents"></span>
                     <button type="button" id="createCustomSectionBtn"
-                        class="hidden px-3.5 py-2 rounded-lg text-sm font-bold text-iraq-lightgreen hover:text-white hover:bg-white/5 transition">
+                        class="hidden whitespace-nowrap px-3.5 py-2 rounded-lg text-sm font-bold text-iraq-lightgreen hover:text-white hover:bg-white/5 transition">
                         <i class="fa-solid fa-plus ml-1"></i> إنشاء قسم جديد
                     </button>
                 </nav>
@@ -299,6 +309,10 @@
                         aria-label="إيقاف ثيم الكريسماس" title="إيقاف ثيم الكريسماس"
                         class="christmas-theme-toggle hidden md:inline-flex w-9 h-9 shrink-0 items-center justify-center rounded-xl bg-iraq-card border border-amber-400/30 hover:border-amber-300 text-sm transition">
                         <span aria-hidden="true">🎄</span>
+                    </button>
+                    <button type="button" id="christmasAudioToggle" class="christmas-audio-toggle hidden w-9 h-9 shrink-0 items-center justify-center rounded-xl bg-iraq-card border border-amber-400/30 hover:border-amber-300 text-sm transition"
+                        aria-label="تشغيل موسيقى الكريسماس" aria-pressed="false" title="تشغيل موسيقى الكريسماس">
+                        <span data-christmas-audio-icon aria-hidden="true">🎵</span>
                     </button>
                     <button type="button" id="adminModeBtn"
                         class="shrink-0 whitespace-nowrap px-3 py-2 rounded-xl bg-iraq-card border border-iraq-border hover:border-iraq-red text-xs font-bold text-white transition">
@@ -328,7 +342,7 @@
                         <i class="fa-brands fa-instagram text-iraq-red text-sm"></i>
                         <span>@iam.1.iq</span>
                     </a>
-                    <button id="mobileMenuBtn" class="p-2 rounded-lg text-neutral-300 hover:bg-white/10 focus:outline-none">
+                    <button id="mobileMenuBtn" class="xl:hidden p-2 rounded-lg text-neutral-300 hover:bg-white/10 focus:outline-none">
                         <i class="fa-solid fa-bars text-xl"></i>
                     </button>
                 </div>
@@ -356,12 +370,18 @@
                 <i class="fa-solid fa-lock ml-1.5"></i>
                 <span id="mobileAdminModeBtnText">دخول الآدمن</span>
             </button>
-            <button type="button" id="mobileChristmasThemeToggle" aria-pressed="true"
-                aria-label="إيقاف ثيم الكريسماس" title="إيقاف ثيم الكريسماس"
-                class="christmas-theme-toggle w-full text-right block px-4 py-2.5 rounded-lg text-sm font-bold text-amber-300 hover:bg-white/5">
-                <span aria-hidden="true">🎄</span>
-                <span data-christmas-label>إيقاف ثيم الكريسماس</span>
-            </button>
+            <div class="flex items-center gap-2">
+                <button type="button" id="mobileChristmasThemeToggle" aria-pressed="true"
+                    aria-label="إيقاف ثيم الكريسماس" title="إيقاف ثيم الكريسماس"
+                    class="christmas-theme-toggle flex-1 text-right block px-4 py-2.5 rounded-lg text-sm font-bold text-amber-300 hover:bg-white/5">
+                    <span aria-hidden="true">🎄</span>
+                    <span data-christmas-label>إيقاف ثيم الكريسماس</span>
+                </button>
+                <button type="button" id="mobileChristmasAudioToggle" class="christmas-audio-toggle hidden w-11 h-11 shrink-0 items-center justify-center rounded-lg bg-iraq-card border border-amber-400/30 text-sm"
+                    aria-label="تشغيل موسيقى الكريسماس" aria-pressed="false" title="تشغيل موسيقى الكريسماس">
+                    <span data-christmas-audio-icon aria-hidden="true">🎵</span>
+                </button>
+            </div>
             <button type="button" id="mobileToggleTextEditModeBtn"
                 class="hidden w-full text-right block px-4 py-2.5 rounded-lg text-sm font-bold text-amber-300 hover:bg-white/5">
                 <i class="fa-solid fa-pen ml-1.5"></i>
@@ -3719,7 +3739,7 @@
 
             navLinks.innerHTML = customSections.map(section => `
                 <a href="#custom-section-${section.id}"
-                    class="px-3.5 py-2 rounded-lg text-sm font-bold text-neutral-200 hover:text-white hover:bg-white/5 transition">
+                    class="whitespace-nowrap px-2 py-1.5 rounded-lg text-xs font-bold text-neutral-200 hover:text-white hover:bg-white/5 transition">
                     ${escapeHTML(section.title)}
                 </a>
             `).join('');
@@ -4489,7 +4509,14 @@
                 .map(challenge => {
                     const alreadyVoted = challenge.voted_by.includes(currentVisitorId);
                     return `
-                        <article class="overflow-hidden rounded-2xl bg-iraq-card border border-iraq-border card-hover">
+                        <article class="relative overflow-hidden rounded-2xl bg-iraq-card border border-iraq-border card-hover">
+                            ${isAdminMode ? `
+                                <button type="button" onclick='deletePhotoChallenge(${JSON.stringify(challenge.id)})'
+                                    aria-label="حذف صورة التحدي" title="حذف الصورة"
+                                    class="absolute left-2 top-2 z-10 inline-flex h-9 w-9 items-center justify-center rounded-full bg-black/75 text-sm text-red-300 border border-red-400/40 hover:bg-red-500/30">
+                                    <i class="fa-solid fa-trash-can" aria-hidden="true"></i>
+                                </button>
+                            ` : ''}
                             <button type="button" onclick="openDiaryLightbox(this.querySelector('img').src)" class="block w-full">
                                 <img src="${escapeHTML(challenge.image_url)}" alt="${escapeHTML(challenge.title)}"
                                     loading="lazy" class="w-full h-52 object-cover">
@@ -4509,6 +4536,25 @@
                     `;
                 }).join('');
         }
+
+        window.deletePhotoChallenge = async function(id) {
+            if (!isAdminMode) return;
+            const challenge = photoChallenges.find(item => String(item.id) === String(id));
+            if (!challenge || !confirm('هل تريد حذف هذه الصورة من تحدي الصور؟')) return;
+            try {
+                const { error } = await sb
+                    .from('photo_challenges')
+                    .delete()
+                    .eq('id', String(challenge.id));
+                if (error) throw error;
+                photoChallenges = photoChallenges.filter(item => String(item.id) !== String(challenge.id));
+                renderPhotoChallenges();
+                showToast('تم حذف الصورة من تحدي الصور.');
+            } catch (error) {
+                console.error('Photo challenge deletion failed:', error);
+                showToast('تعذر حذف الصورة: ' + (error?.message || String(error)), 'fa-circle-xmark text-iraq-red');
+            }
+        };
 
         window.votePhotoChallenge = async function(id) {
             const challenge = photoChallenges.find(item => String(item.id) === String(id));
@@ -5054,6 +5100,50 @@
             updateTttScoreboard();
             renderTttBoard();
 
+            const christmasAudio = document.getElementById('christmas-audio');
+            const christmasAudioButtons = document.querySelectorAll('.christmas-audio-toggle');
+            const syncChristmasAudioTheme = () => {
+                const themeEnabled = document.body.classList.contains('christmas-theme');
+                if (!themeEnabled) {
+                    christmasAudio.pause();
+                    christmasAudio.currentTime = 0;
+                }
+                const isPlaying = !christmasAudio.paused;
+                christmasAudioButtons.forEach(button => {
+                    const label = isPlaying ? 'إيقاف موسيقى الكريسماس' : 'تشغيل موسيقى الكريسماس';
+                    button.setAttribute('aria-pressed', String(isPlaying));
+                    button.setAttribute('aria-label', label);
+                    button.title = label;
+                    const icon = button.querySelector('[data-christmas-audio-icon]');
+                    if (icon) icon.textContent = isPlaying ? '🔇' : '🎵';
+                });
+            };
+            christmasAudio.volume = 0.25;
+            christmasAudioButtons.forEach(button => {
+                button.addEventListener('click', async () => {
+                    if (!document.body.classList.contains('christmas-theme')) return;
+                    if (christmasAudio.paused) {
+                        try {
+                            await christmasAudio.play();
+                        } catch (error) {
+                            console.error('Christmas audio playback failed:', error);
+                            showToast('تعذر تشغيل موسيقى الكريسماس: ' + (error?.message || String(error)), 'fa-circle-xmark text-iraq-red');
+                        }
+                    } else {
+                        christmasAudio.pause();
+                        christmasAudio.currentTime = 0;
+                    }
+                    syncChristmasAudioTheme();
+                });
+            });
+            christmasAudio.addEventListener('play', syncChristmasAudioTheme);
+            christmasAudio.addEventListener('pause', syncChristmasAudioTheme);
+            new MutationObserver(syncChristmasAudioTheme).observe(document.body, {
+                attributes: true,
+                attributeFilter: ['class']
+            });
+            syncChristmasAudioTheme();
+
             document.querySelectorAll('.christmas-theme-toggle').forEach(button => {
                 button.addEventListener('click', () => {
                     const enabled = document.body.classList.toggle('christmas-theme');
@@ -5066,6 +5156,7 @@
                         const labelElement = toggle.querySelector('[data-christmas-label]');
                         if (labelElement) labelElement.textContent = label;
                     });
+                    syncChristmasAudioTheme();
                 });
             });
 
