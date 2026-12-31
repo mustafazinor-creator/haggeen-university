@@ -229,11 +229,15 @@
         body:not(.christmas-theme) .christmas-audio-toggle {
             display: none !important;
         }
-        body.christmas-theme #christmasAudioToggle {
-            display: inline-flex !important;
+        @media (min-width: 1280px) {
+            body.christmas-theme #christmasAudioToggle {
+                display: inline-flex !important;
+            }
         }
-        body.christmas-theme #mobileChristmasAudioToggle {
-            display: inline-flex !important;
+        @media (max-width: 1279px) {
+            body.christmas-theme #mobileChristmasAudioToggle {
+                display: inline-flex !important;
+            }
         }
         @media (max-width: 768px) {
             body {
@@ -248,24 +252,23 @@
             }
         }
         @media (max-width: 480px) {
-            #navbarContentRow {
+            #navbarTopRow {
                 flex-wrap: wrap;
                 justify-content: center;
             }
-            #navbarContentRow > a {
+            #navbarTopRow > a {
                 justify-content: center;
             }
             #navbarControls {
                 width: 100%;
                 justify-content: center;
+                flex-wrap: wrap;
             }
         }
     </style>
 </head>
 <body class="min-h-screen flex flex-col bg-iraq-black text-white selection:bg-iraq-red selection:text-white christmas-theme">
-    <audio id="christmas-audio" loop preload="metadata">
-        <source src="./christmas.mp3" type="audio/mpeg">
-    </audio>
+    <audio id="christmas-audio" src="./christmas.mp3" loop preload="auto"></audio>
 
     <!-- شريط العلم العراقي الدقيق في أعلى الصفحة -->
     <div class="iraq-stripe w-full fixed top-0 z-50"></div>
@@ -277,7 +280,8 @@
     <!-- شريط التنقل العلوي (Navbar) -->
     <header class="bg-black/85 backdrop-blur-md sticky top-[4px] z-40 border-b border-iraq-border">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div id="navbarContentRow" class="flex flex-wrap items-center justify-between gap-x-3 min-h-[64px] py-2">
+            <div id="navbarContentRow" class="flex flex-col items-stretch gap-2 py-2">
+                <div id="navbarTopRow" class="flex w-full flex-wrap items-center justify-between gap-3 min-h-[64px]">
                 <!-- الشعار والاسم -->
                 <a href="#home" class="flex items-center gap-3 group">
                     <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-iraq-red to-red-900 flex items-center justify-center shadow-lg border border-red-500/30 group-hover:scale-105 transition">
@@ -289,32 +293,16 @@
                     </div>
                 </a>
 
-                <!-- روابط سطح المكتب -->
-                <nav class="hidden xl:flex min-w-0 flex-1 flex-wrap items-center justify-center gap-x-5 gap-y-1">
-                    <a href="#home" class="whitespace-nowrap px-2 py-1.5 rounded-lg text-xs font-bold text-iraq-red hover:text-white hover:bg-white/5 transition">الرئيسية</a>
-                    <a href="#honor" class="whitespace-nowrap px-2 py-1.5 rounded-lg text-xs font-bold text-neutral-200 hover:text-white hover:bg-white/5 transition">الصدارة</a>
-                    <a href="#characters" class="whitespace-nowrap px-2 py-1.5 rounded-lg text-xs font-bold text-neutral-200 hover:text-white hover:bg-white/5 transition">الشخصيات</a>
-                    <a href="#fun" class="whitespace-nowrap px-2 py-1.5 rounded-lg text-xs font-bold text-iraq-lightgreen hover:text-white hover:bg-white/5 transition">الونسة</a>
-                    <a href="#polls" class="whitespace-nowrap px-2 py-1.5 rounded-lg text-xs font-bold text-neutral-200 hover:text-white hover:bg-white/5 transition">التصويتات</a>
-                    <a href="#diaries" class="whitespace-nowrap px-2 py-1.5 rounded-lg text-xs font-bold text-neutral-200 hover:text-white hover:bg-white/5 transition">اليوميات</a>
-                    <button type="button" onclick="openChatWidget()" class="whitespace-nowrap px-2 py-1.5 rounded-lg text-xs font-bold text-neutral-200 hover:text-white hover:bg-white/5 transition">الدردشة</button>
-                    <span id="customNavLinks" class="contents"></span>
-                    <button type="button" id="createCustomSectionBtn"
-                        class="hidden whitespace-nowrap px-3.5 py-2 rounded-lg text-sm font-bold text-iraq-lightgreen hover:text-white hover:bg-white/5 transition">
-                        <i class="fa-solid fa-plus ml-1"></i> إنشاء قسم جديد
-                    </button>
-                </nav>
-
                 <!-- زر الإنستغرام + قائمة الموبايل -->
-                <div id="navbarControls" class="flex items-center gap-2">
+                <div id="navbarControls" class="flex flex-wrap items-center justify-start gap-2">
                     <button type="button" id="christmasThemeToggle" aria-pressed="true"
                         aria-label="إيقاف ثيم الكريسماس" title="إيقاف ثيم الكريسماس"
-                        class="christmas-theme-toggle hidden md:inline-flex w-9 h-9 shrink-0 items-center justify-center rounded-xl bg-iraq-card border border-amber-400/30 hover:border-amber-300 text-sm transition">
+                        class="christmas-theme-toggle hidden xl:inline-flex w-9 h-9 shrink-0 items-center justify-center rounded-xl bg-iraq-card border border-amber-400/30 hover:border-amber-300 text-sm transition">
                         <span aria-hidden="true">🎄</span>
                     </button>
                     <button type="button" id="christmasAudioToggle" onclick="toggleChristmasMusic()" class="christmas-audio-toggle hidden w-9 h-9 shrink-0 items-center justify-center rounded-xl bg-iraq-card border border-amber-400/30 hover:border-amber-300 text-sm transition"
                         aria-label="تشغيل موسيقى الكريسماس" aria-pressed="false" title="تشغيل موسيقى الكريسماس">
-                        <span data-christmas-audio-icon aria-hidden="true">🎵</span>
+                        <span data-christmas-audio-icon aria-hidden="true">🔇</span>
                     </button>
                     <button type="button" id="adminModeBtn"
                         class="shrink-0 whitespace-nowrap px-3 py-2 rounded-xl bg-iraq-card border border-iraq-border hover:border-iraq-red text-xs font-bold text-white transition">
@@ -348,6 +336,21 @@
                         <i class="fa-solid fa-bars text-xl"></i>
                     </button>
                 </div>
+                </div>
+                <nav class="hidden xl:flex w-full flex-nowrap items-center justify-center gap-x-6 overflow-x-auto whitespace-nowrap border-t border-iraq-border/70 pt-2">
+                    <a href="#home" class="whitespace-nowrap px-2 py-1.5 rounded-lg text-xs font-bold text-iraq-red hover:text-white hover:bg-white/5 transition">الرئيسية</a>
+                    <a href="#honor" class="whitespace-nowrap px-2 py-1.5 rounded-lg text-xs font-bold text-neutral-200 hover:text-white hover:bg-white/5 transition">الصدارة</a>
+                    <a href="#characters" class="whitespace-nowrap px-2 py-1.5 rounded-lg text-xs font-bold text-neutral-200 hover:text-white hover:bg-white/5 transition">الشخصيات</a>
+                    <a href="#fun" class="whitespace-nowrap px-2 py-1.5 rounded-lg text-xs font-bold text-iraq-lightgreen hover:text-white hover:bg-white/5 transition">الونسة</a>
+                    <a href="#polls" class="whitespace-nowrap px-2 py-1.5 rounded-lg text-xs font-bold text-neutral-200 hover:text-white hover:bg-white/5 transition">التصويتات</a>
+                    <a href="#diaries" class="whitespace-nowrap px-2 py-1.5 rounded-lg text-xs font-bold text-neutral-200 hover:text-white hover:bg-white/5 transition">اليوميات</a>
+                    <button type="button" onclick="openChatWidget()" class="whitespace-nowrap px-2 py-1.5 rounded-lg text-xs font-bold text-neutral-200 hover:text-white hover:bg-white/5 transition">الدردشة</button>
+                    <span id="customNavLinks" class="contents"></span>
+                    <button type="button" id="createCustomSectionBtn"
+                        class="hidden whitespace-nowrap px-3.5 py-2 rounded-lg text-sm font-bold text-iraq-lightgreen hover:text-white hover:bg-white/5 transition">
+                        <i class="fa-solid fa-plus ml-1"></i> إنشاء قسم جديد
+                    </button>
+                </nav>
             </div>
         </div>
 
@@ -381,7 +384,7 @@
                 </button>
                 <button type="button" id="mobileChristmasAudioToggle" onclick="toggleChristmasMusic()" class="christmas-audio-toggle hidden w-11 h-11 shrink-0 items-center justify-center rounded-lg bg-iraq-card border border-amber-400/30 text-sm"
                     aria-label="تشغيل موسيقى الكريسماس" aria-pressed="false" title="تشغيل موسيقى الكريسماس">
-                    <span data-christmas-audio-icon aria-hidden="true">🎵</span>
+                    <span data-christmas-audio-icon aria-hidden="true">🔇</span>
                 </button>
             </div>
             <button type="button" id="mobileToggleTextEditModeBtn"
@@ -5124,7 +5127,7 @@
                     button.setAttribute('aria-label', label);
                     button.title = label;
                     const icon = button.querySelector('[data-christmas-audio-icon]');
-                    if (icon) icon.textContent = isPlaying ? '🔇' : '🎵';
+                    if (icon) icon.textContent = isPlaying ? '🔊' : '🔇';
                 });
             };
             christmasAudio.volume = 0.25;
@@ -5134,7 +5137,7 @@
                     isChristmasPlayPending = true;
                     christmasAudio.play()
                         .catch(err => {
-                            if (err.name !== 'AbortError') console.warn(err);
+                            if (err.name !== 'AbortError') console.error('Christmas audio playback failed:', err);
                         })
                         .finally(() => {
                             isChristmasPlayPending = false;
