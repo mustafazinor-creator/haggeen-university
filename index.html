@@ -1581,7 +1581,9 @@
                 text: row.text || '',
                 image_url: row.image_url || null,
                 created_at: row.created_at || null,
+                timestamp: row.timestamp || null,
                 time: row.time || '',
+                date: row.date || null,
                 reactions: normalizeChatReactions(row.reactions),
                 isAdmin: Boolean(row.is_admin),
                 ownerId: row.user_id || null,
@@ -4652,16 +4654,14 @@
             }, {});
         }
 
-        function formatChatTime(createdAt, fallback = '') {
-            const timeValue = createdAt || fallback;
-            if (!timeValue) return 'وقت غير متاح';
-            const date = new Date(timeValue);
-            if (Number.isNaN(date.getTime())) return fallback || 'وقت غير متاح';
-            return new Intl.DateTimeFormat('ar-IQ', {
-                hour: '2-digit',
-                minute: '2-digit',
-                hour12: true
-            }).format(date);
+        function formatChatTime(msg) {
+            const rawTime = msg.created_at || msg.timestamp || msg.time || msg.date;
+            if (!rawTime) return '';
+            const d = new Date(rawTime);
+            const formattedTime = !isNaN(d.getTime())
+                ? d.toLocaleTimeString('ar-IQ', { hour: '2-digit', minute: '2-digit' })
+                : '';
+            return formattedTime;
         }
 
         function closeChatReactionPicker() {
@@ -4896,6 +4896,7 @@
             const sticker = chatStickers[index];
             if (!sticker) return;
             if (!requireUserProfile(() => window.sendChatSticker(index))) return;
+            const createdAt = new Date().toISOString();
             try {
                 const { data, error } = await sb
                     .from('chat_messages')
@@ -4906,12 +4907,13 @@
                         gender: currentUserProfile.gender,
                         text: '',
                         image_url: sticker.url,
+                        created_at: createdAt,
                         reactions: {}
                     })
                     .select()
                     .single();
                 if (error) throw error;
-                messages.push(mapChatMessage(data));
+                messages.push(mapChatMessage({ ...data, created_at: createdAt }));
                 renderChat();
                 document.getElementById('chatStickerPicker').classList.add('hidden');
                 document.getElementById('chatStickerToggle').setAttribute('aria-expanded', 'false');
@@ -4945,7 +4947,8 @@
                         </span>
                     `;
                 }).join('');
-                const sentTime = formatChatTime(m.created_at, m.time);
+                const rawTime = m.created_at || m.timestamp || m.time || m.date;
+                const sentTime = formatChatTime(m);
                 return `
                 <div class="flex flex-col ${m.isAdmin ? 'items-start' : 'items-end'}">
                     <div data-chat-message-bubble onclick='toggleChatReactionPicker(event, ${JSON.stringify(m.id)})'
@@ -4977,8 +4980,11 @@
                             </button>
                         ` : ''}
                     </div>
-                    <time ${m.created_at ? `datetime="${escapeHTML(m.created_at)}"` : ''}
-                        class="mt-1 text-[10px] text-neutral-500">${escapeHTML(sentTime)}</time>
+                    ${sentTime ? `
+                        <time datetime="${escapeHTML(rawTime)}" class="mt-1 text-[10px] text-neutral-500">
+                            ${escapeHTML(sentTime)}
+                        </time>
+                    ` : ''}
                     ${reactionBadges ? `<div class="mt-1 flex flex-wrap gap-1" aria-label="التفاعلات المسجلة">${reactionBadges}</div>` : ''}
                 </div>
             `;
@@ -5700,6 +5706,7 @@
                     showToast('تعذر رفع الصورة إلى Supabase: ' + (error?.message || String(error)), 'fa-circle-xmark text-iraq-red');
                     return;
                 }
+                const createdAt = new Date().toISOString();
                 try {
                     const { data, error } = await sb
                         .from('chat_messages')
@@ -5710,12 +5717,13 @@
                             gender: currentUserProfile.gender,
                             text,
                             image_url: imageUrl || '',
+                            created_at: createdAt,
                             reactions: {}
                         })
                         .select()
                         .single();
                     if (error) throw error;
-                    messages.push(mapChatMessage(data));
+                    messages.push(mapChatMessage({ ...data, created_at: createdAt }));
                     renderChat();
                     input.value = '';
                     imageInput.value = '';
