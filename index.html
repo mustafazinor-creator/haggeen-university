@@ -263,7 +263,9 @@
     </style>
 </head>
 <body class="min-h-screen flex flex-col bg-iraq-black text-white selection:bg-iraq-red selection:text-white christmas-theme">
-    <audio id="christmas-audio" src="christmas.wav" loop preload="none"></audio>
+    <audio id="christmas-audio" loop preload="metadata">
+        <source src="./christmas.mp3" type="audio/mpeg">
+    </audio>
 
     <!-- شريط العلم العراقي الدقيق في أعلى الصفحة -->
     <div class="iraq-stripe w-full fixed top-0 z-50"></div>
