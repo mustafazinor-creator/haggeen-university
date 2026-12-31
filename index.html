@@ -549,7 +549,7 @@
             </div>
 
             <!-- شبكة الشخصيات -->
-            <div id="charactersGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div id="charactersGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 max-h-[550px] overflow-y-auto custom-scroll rounded-2xl border border-iraq-border bg-black/20 p-3">
                 <!-- يتم ملؤها ديناميكياً عبر JS -->
             </div>
         </section>
@@ -598,7 +598,7 @@
                             <div class="absolute -top-3 z-20 w-0 h-0 border-l-[14px] border-l-transparent border-r-[14px] border-r-transparent border-t-[26px] border-t-amber-400 drop-shadow-lg"></div>
                             <canvas id="wheelCanvas" width="320" height="320" class="rounded-full shadow-2xl border-4 border-white/15 max-w-full h-auto"></canvas>
                         </div>
-                        <p id="wheelEmptyMessage" class="mt-3 text-sm text-neutral-400">أضف خياراتك لتدوير العجلة.</p>
+                        <p id="wheelEmptyMessage" class="mt-3 text-sm text-neutral-400">أضف خياراتك لتدوير العجلة</p>
                         <button type="button" id="spinWheelBtn"
                             class="mt-6 px-8 py-3.5 rounded-2xl bg-gradient-to-l from-iraq-red to-red-700 hover:from-red-600 hover:to-red-800 text-white font-black text-base shadow-lg transition transform hover:scale-105 disabled:opacity-50">
                             <i class="fa-solid fa-rotate ml-2"></i> لفّ العجلة
@@ -656,7 +656,7 @@
             <div id="tab-tic-tac-toe" class="fun-tab-panel hidden bg-iraq-card rounded-3xl p-6 md:p-8 border border-iraq-border shadow-xl">
                 <div class="max-w-3xl mx-auto">
                     <div class="text-center mb-6">
-                        <h3 class="text-2xl font-black text-white">تحدي X و O (حگين)</h3>
+                        <h3 class="text-2xl font-black text-white">تحدي X و O </h3>
                         <p class="text-neutral-400 text-sm mt-1">اختار ضد صديق أو ضد الكمبيوتر، وخلّ اللعب يبدأ!</p>
                     </div>
                     <div class="flex flex-wrap justify-center gap-2 mb-5">
@@ -784,7 +784,7 @@
                 </form>
             </div>
 
-            <div id="dictionaryGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div id="dictionaryGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 max-h-[550px] overflow-y-auto custom-scroll rounded-2xl border border-iraq-border bg-black/20 p-3">
                 <!-- يتم ملؤها عبر JS -->
             </div>
         </section>
@@ -917,7 +917,7 @@
             </div>
 
             <!-- شبكة اليوميات -->
-            <div id="diariesGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div id="diariesGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 max-h-[550px] overflow-y-auto custom-scroll rounded-2xl border border-iraq-border bg-black/20 p-3">
                 <!-- يتم ملؤها ديناميكياً عبر JS -->
             </div>
         </section>
@@ -1333,8 +1333,7 @@
             <!-- ملاحظة مساعدة حول استبدال صورة الغلاف cover.jpg -->
             <div class="mt-8 p-3.5 rounded-2xl bg-iraq-card border border-iraq-border text-center text-xs text-neutral-400">
                 <i class="fa-solid fa-image text-iraq-lightgreen ml-1.5"></i>
-                <strong class="text-neutral-200">خلفية القسم الرئيسي:</strong>
-                تظهر بتدرج ألوان العلم العراقي مع بقاء العنوان والصورة الأمامية واضحين.
+                <strong class="text-neutral-200">خلفية القسم :</strong>
             </div>
 
             <div class="border-t border-neutral-900 mt-6 pt-6 text-center text-xs text-neutral-500">
@@ -3218,6 +3217,7 @@
         // عجلة الحظ الجامعية
         let wheelOptions = [];
         const wheelColors = ['#ce1126', '#16171a', '#007a3d', '#ce1126', '#262626', '#007a3d'];
+        const emptyWheelColors = ['#16a34a', '#dc2626', '#f8fafc', '#f59e0b', '#15803d', '#b91c1c'];
         let wheelAngle = 0;
         let isSpinning = false;
 
@@ -3232,40 +3232,48 @@
             const emptyMessage = document.getElementById('wheelEmptyMessage');
             if (spinButton) spinButton.disabled = wheelOptions.length === 0 || isSpinning;
             if (emptyMessage) emptyMessage.classList.toggle('hidden', wheelOptions.length > 0);
-            if (wheelOptions.length === 0) {
-                ctx.clearRect(0, 0, canvas.width, canvas.height);
-                return;
-            }
-            const slice = (Math.PI * 2) / wheelOptions.length;
-
             ctx.clearRect(0, 0, canvas.width, canvas.height);
-            wheelOptions.forEach((label, i) => {
+            const isEmpty = wheelOptions.length === 0;
+            const sliceCount = isEmpty ? emptyWheelColors.length : wheelOptions.length;
+            const slice = (Math.PI * 2) / sliceCount;
+            const drawSlice = (i, color) => {
                 const start = wheelAngle + i * slice;
                 const end = start + slice;
                 ctx.beginPath();
                 ctx.moveTo(cx, cy);
                 ctx.arc(cx, cy, r, start, end);
                 ctx.closePath();
-                ctx.fillStyle = wheelColors[i % wheelColors.length];
+                ctx.fillStyle = color;
                 ctx.fill();
-                ctx.strokeStyle = 'rgba(255,255,255,0.25)';
+                ctx.strokeStyle = isEmpty ? 'rgba(15,23,42,0.28)' : 'rgba(255,255,255,0.25)';
                 ctx.lineWidth = 2;
                 ctx.stroke();
+            };
 
-                ctx.save();
-                ctx.translate(cx, cy);
-                ctx.rotate(start + slice / 2);
-                ctx.textAlign = 'right';
-                ctx.fillStyle = '#ffffff';
-                ctx.font = 'bold 12px Cairo, sans-serif';
-                ctx.fillText(label.length > 18 ? label.slice(0, 17) + '…' : label, r - 14, 5);
-                ctx.restore();
-            });
+            if (isEmpty) {
+                emptyWheelColors.forEach((color, i) => drawSlice(i, color));
+            } else {
+                wheelOptions.forEach((label, i) => {
+                    const start = wheelAngle + i * slice;
+                    drawSlice(i, wheelColors[i % wheelColors.length]);
+                    ctx.save();
+                    ctx.translate(cx, cy);
+                    ctx.rotate(start + slice / 2);
+                    ctx.textAlign = 'right';
+                    ctx.fillStyle = '#ffffff';
+                    ctx.font = 'bold 12px Cairo, sans-serif';
+                    ctx.fillText(label.length > 18 ? label.slice(0, 17) + '…' : label, r - 14, 5);
+                    ctx.restore();
+                });
+            }
 
             ctx.beginPath();
             ctx.arc(cx, cy, 20, 0, Math.PI * 2);
-            ctx.fillStyle = '#ffffff';
+            ctx.fillStyle = '#f8fafc';
             ctx.fill();
+            ctx.strokeStyle = '#f59e0b';
+            ctx.lineWidth = 3;
+            ctx.stroke();
         }
 
         function renderWheelOptions() {
@@ -3286,7 +3294,7 @@
         function updateWheelPrompt() {
             document.getElementById('wheelResultText').textContent = wheelOptions.length
                 ? 'لفّ العجلة حتى تطلع النتيجة! 🎯'
-                : 'أضف خياراتك لتدوير العجلة.';
+                : 'أضف خياراتك لتدوير العجلة';
         }
 
         window.addWheelOption = function() {
