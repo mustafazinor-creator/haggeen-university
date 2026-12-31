@@ -5104,12 +5104,19 @@
 
             const christmasAudio = document.getElementById('christmas-audio');
             const christmasAudioButtons = document.querySelectorAll('.christmas-audio-toggle');
+            let isTogglingAudio = false;
+            let stopChristmasAudioAfterToggle = false;
+            const stopChristmasAudio = () => {
+                if (isTogglingAudio) {
+                    stopChristmasAudioAfterToggle = true;
+                    return;
+                }
+                if (!christmasAudio.paused) christmasAudio.pause();
+                christmasAudio.currentTime = 0;
+            };
             const syncChristmasAudioTheme = () => {
                 const themeEnabled = document.body.classList.contains('christmas-theme');
-                if (!themeEnabled) {
-                    christmasAudio.pause();
-                    christmasAudio.currentTime = 0;
-                }
+                if (!themeEnabled) stopChristmasAudio();
                 const isPlaying = !christmasAudio.paused;
                 christmasAudioButtons.forEach(button => {
                     const label = isPlaying ? 'إيقاف موسيقى الكريسماس' : 'تشغيل موسيقى الكريسماس';
@@ -5123,19 +5130,30 @@
             christmasAudio.volume = 0.25;
             christmasAudioButtons.forEach(button => {
                 button.addEventListener('click', async () => {
-                    if (!document.body.classList.contains('christmas-theme')) return;
-                    if (christmasAudio.paused) {
-                        try {
-                            await christmasAudio.play();
-                        } catch (error) {
-                            console.error('Christmas audio playback failed:', error);
-                            showToast('تعذر تشغيل موسيقى الكريسماس: ' + (error?.message || String(error)), 'fa-circle-xmark text-iraq-red');
+                    if (!document.body.classList.contains('christmas-theme') || isTogglingAudio) return;
+                    isTogglingAudio = true;
+                    try {
+                        if (christmasAudio.paused) {
+                            try {
+                                await christmasAudio.play();
+                            } catch (error) {
+                                if (error?.name !== 'AbortError') {
+                                    console.error('Christmas audio playback failed:', error);
+                                    showToast('تعذر تشغيل موسيقى الكريسماس: ' + (error?.message || String(error)), 'fa-circle-xmark text-iraq-red');
+                                }
+                            }
+                        } else {
+                            christmasAudio.pause();
+                            christmasAudio.currentTime = 0;
                         }
-                    } else {
-                        christmasAudio.pause();
-                        christmasAudio.currentTime = 0;
+                    } finally {
+                        isTogglingAudio = false;
+                        if (stopChristmasAudioAfterToggle || !document.body.classList.contains('christmas-theme')) {
+                            stopChristmasAudioAfterToggle = false;
+                            stopChristmasAudio();
+                        }
+                        syncChristmasAudioTheme();
                     }
-                    syncChristmasAudioTheme();
                 });
             });
             christmasAudio.addEventListener('play', syncChristmasAudioTheme);
