@@ -312,7 +312,7 @@
                         class="christmas-theme-toggle hidden md:inline-flex w-9 h-9 shrink-0 items-center justify-center rounded-xl bg-iraq-card border border-amber-400/30 hover:border-amber-300 text-sm transition">
                         <span aria-hidden="true">🎄</span>
                     </button>
-                    <button type="button" id="christmasAudioToggle" class="christmas-audio-toggle hidden w-9 h-9 shrink-0 items-center justify-center rounded-xl bg-iraq-card border border-amber-400/30 hover:border-amber-300 text-sm transition"
+                    <button type="button" id="christmasAudioToggle" onclick="toggleChristmasMusic()" class="christmas-audio-toggle hidden w-9 h-9 shrink-0 items-center justify-center rounded-xl bg-iraq-card border border-amber-400/30 hover:border-amber-300 text-sm transition"
                         aria-label="تشغيل موسيقى الكريسماس" aria-pressed="false" title="تشغيل موسيقى الكريسماس">
                         <span data-christmas-audio-icon aria-hidden="true">🎵</span>
                     </button>
@@ -379,7 +379,7 @@
                     <span aria-hidden="true">🎄</span>
                     <span data-christmas-label>إيقاف ثيم الكريسماس</span>
                 </button>
-                <button type="button" id="mobileChristmasAudioToggle" class="christmas-audio-toggle hidden w-11 h-11 shrink-0 items-center justify-center rounded-lg bg-iraq-card border border-amber-400/30 text-sm"
+                <button type="button" id="mobileChristmasAudioToggle" onclick="toggleChristmasMusic()" class="christmas-audio-toggle hidden w-11 h-11 shrink-0 items-center justify-center rounded-lg bg-iraq-card border border-amber-400/30 text-sm"
                     aria-label="تشغيل موسيقى الكريسماس" aria-pressed="false" title="تشغيل موسيقى الكريسماس">
                     <span data-christmas-audio-icon aria-hidden="true">🎵</span>
                 </button>
@@ -5104,11 +5104,11 @@
 
             const christmasAudio = document.getElementById('christmas-audio');
             const christmasAudioButtons = document.querySelectorAll('.christmas-audio-toggle');
-            let isTogglingAudio = false;
-            let stopChristmasAudioAfterToggle = false;
+            let isChristmasPlayPending = false;
+            let stopChristmasAudioAfterPlay = false;
             const stopChristmasAudio = () => {
-                if (isTogglingAudio) {
-                    stopChristmasAudioAfterToggle = true;
+                if (isChristmasPlayPending) {
+                    stopChristmasAudioAfterPlay = true;
                     return;
                 }
                 if (!christmasAudio.paused) christmasAudio.pause();
@@ -5128,36 +5128,28 @@
                 });
             };
             christmasAudio.volume = 0.25;
-            christmasAudioButtons.forEach(button => {
-                button.addEventListener('click', async () => {
-                    if (!document.body.classList.contains('christmas-theme') || isTogglingAudio) return;
-                    isTogglingAudio = true;
-                    try {
-                        if (christmasAudio.paused) {
-                            try {
-                                await christmasAudio.play();
-                            } catch (error) {
-                                if (error?.name !== 'AbortError') {
-                                    console.error('Christmas audio playback failed:', error);
-                                    showToast('تعذر تشغيل موسيقى الكريسماس: ' + (error?.message || String(error)), 'fa-circle-xmark text-iraq-red');
-                                }
+            window.toggleChristmasMusic = function toggleChristmasMusic() {
+                if (!document.body.classList.contains('christmas-theme') || isChristmasPlayPending) return;
+                if (christmasAudio.paused === true) {
+                    isChristmasPlayPending = true;
+                    christmasAudio.play()
+                        .catch(err => {
+                            if (err.name !== 'AbortError') console.warn(err);
+                        })
+                        .finally(() => {
+                            isChristmasPlayPending = false;
+                            if (stopChristmasAudioAfterPlay || !document.body.classList.contains('christmas-theme')) {
+                                stopChristmasAudioAfterPlay = false;
+                                stopChristmasAudio();
                             }
-                        } else {
-                            christmasAudio.pause();
-                            christmasAudio.currentTime = 0;
-                        }
-                    } finally {
-                        isTogglingAudio = false;
-                        if (stopChristmasAudioAfterToggle || !document.body.classList.contains('christmas-theme')) {
-                            stopChristmasAudioAfterToggle = false;
-                            stopChristmasAudio();
-                        }
-                        syncChristmasAudioTheme();
-                    }
-                });
-            });
-            christmasAudio.addEventListener('play', syncChristmasAudioTheme);
-            christmasAudio.addEventListener('pause', syncChristmasAudioTheme);
+                            syncChristmasAudioTheme();
+                        });
+                } else {
+                    christmasAudio.pause();
+                    christmasAudio.currentTime = 0;
+                    syncChristmasAudioTheme();
+                }
+            };
             new MutationObserver(syncChristmasAudioTheme).observe(document.body, {
                 attributes: true,
                 attributeFilter: ['class']
@@ -5176,7 +5168,6 @@
                         const labelElement = toggle.querySelector('[data-christmas-label]');
                         if (labelElement) labelElement.textContent = label;
                     });
-                    syncChristmasAudioTheme();
                 });
             });
 
