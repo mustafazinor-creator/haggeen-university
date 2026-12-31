@@ -1124,12 +1124,12 @@
         </div>
     </div>
 
-    <!-- نافذة إنشاء تصويت جديد -->
+    <!-- نافذة إضافة أو تعديل تصويت -->
     <div id="createPollModal"
         class="fixed inset-0 z-[70] hidden bg-black/75 backdrop-blur-sm items-center justify-center p-4">
         <div class="bg-iraq-card rounded-3xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-6 shadow-2xl border border-iraq-border border-t-4 border-t-iraq-red">
             <div class="flex items-center justify-between mb-4">
-                <h3 class="text-xl font-black text-white">إضافة تصويت جديد</h3>
+                <h3 id="createPollModalTitle" class="text-xl font-black text-white">إضافة تصويت جديد</h3>
                 <button type="button" id="closeCreatePollModal" class="text-neutral-400 hover:text-iraq-red p-1">
                     <i class="fa-solid fa-xmark text-xl"></i>
                 </button>
@@ -1158,14 +1158,14 @@
                     </div>
                     <button type="button" id="addPollOptionBtn"
                         class="mt-3 px-3 py-2 rounded-xl bg-iraq-green/20 hover:bg-iraq-green/30 text-iraq-lightgreen text-xs font-bold">
-                        <i class="fa-solid fa-plus ml-1"></i> إضافة خيار آخر
+                        <i class="fa-solid fa-plus ml-1"></i> + إضافة خيار جديد
                     </button>
                 </div>
                 <div class="flex justify-end gap-2 pt-2">
                     <button type="button" id="cancelCreatePollBtn"
                         class="px-5 py-2.5 rounded-xl text-sm font-bold text-neutral-400 hover:bg-white/5">إلغاء</button>
                     <button type="submit"
-                        class="px-6 py-2.5 rounded-xl bg-iraq-green hover:bg-iraq-lightgreen text-white text-sm font-bold shadow">نشر التصويت</button>
+                        id="createPollSubmitText" class="px-6 py-2.5 rounded-xl bg-iraq-green hover:bg-iraq-lightgreen text-white text-sm font-bold shadow">نشر التصويت</button>
                 </div>
             </form>
         </div>
@@ -1226,8 +1226,13 @@
             </div>
 
             <!-- إرسال رسالة -->
+            <div class="relative w-full shrink-0">
             <form id="chatForm" class="p-3 sm:p-4 bg-iraq-card border-t border-iraq-border space-y-3">
                 <div class="flex gap-2">
+                    <button type="button" id="chatStickerToggle" aria-label="فتح الستيكرات" aria-expanded="false"
+                        class="h-12 w-12 shrink-0 rounded-xl bg-black border border-iraq-border text-xl hover:border-iraq-lightgreen transition">
+                        😊
+                    </button>
                     <input type="text" id="chatInput" placeholder="اكتب رسالتك هنا..."
                         class="flex-1 h-12 min-w-0 px-4 rounded-xl bg-black border border-iraq-border text-white text-base focus:border-iraq-lightgreen outline-none">
                     <button type="submit" class="h-12 min-w-12 px-4 rounded-xl bg-iraq-green hover:bg-iraq-lightgreen text-white text-base font-bold transition shrink-0">
@@ -1241,6 +1246,31 @@
                 </label>
                 <input type="file" id="chatImageInput" accept="image/*" class="hidden">
             </form>
+            <div id="chatStickerPicker" class="absolute bottom-full left-3 z-20 hidden w-72 max-h-64 overflow-y-auto custom-scroll rounded-2xl border border-iraq-border bg-iraq-card p-3 shadow-2xl">
+                <div class="mb-2 flex items-center justify-between gap-2">
+                    <span class="text-xs font-bold text-neutral-300">ستيكرات الدردشة</span>
+                    <button type="button" id="addChatStickerBtn"
+                        class="hidden rounded-lg bg-iraq-green/20 px-2 py-1 text-[11px] font-bold text-iraq-lightgreen hover:bg-iraq-green/30">
+                        + إضافة ستيكر
+                    </button>
+                </div>
+                <div id="chatStickerForm" class="hidden mb-3 space-y-2 rounded-xl border border-iraq-border bg-black/40 p-2.5">
+                    <input id="chatStickerNameInput" type="text" maxlength="100" placeholder="اسم الستيكر (اختياري)"
+                        class="w-full rounded-lg border border-iraq-border bg-black px-3 py-2 text-xs text-white outline-none focus:border-iraq-lightgreen">
+                    <input id="chatStickerImageInput" type="file" accept="image/*"
+                        class="w-full text-[11px] text-neutral-300 file:ml-2 file:rounded-lg file:border-0 file:bg-iraq-green/20 file:px-2 file:py-1.5 file:text-iraq-lightgreen">
+                    <input id="chatStickerUrlInput" type="url" placeholder="أو رابط صورة مباشر (image_url)"
+                        class="w-full rounded-lg border border-iraq-border bg-black px-3 py-2 text-xs text-white outline-none focus:border-iraq-lightgreen">
+                    <div class="flex justify-end gap-2">
+                        <button type="button" id="cancelChatStickerBtn"
+                            class="rounded-lg px-2.5 py-1.5 text-[11px] font-bold text-neutral-400 hover:bg-white/5">إلغاء</button>
+                        <button type="button" id="saveChatStickerBtn"
+                            class="rounded-lg bg-iraq-green px-2.5 py-1.5 text-[11px] font-bold text-white hover:bg-iraq-lightgreen">حفظ الستيكر</button>
+                    </div>
+                </div>
+                <div id="chatStickerGrid" class="grid grid-cols-4 gap-2"></div>
+            </div>
+            </div>
         </div>
 
         <!-- زر فتح/إغلاق الدردشة -->
@@ -1389,6 +1419,11 @@
         const inlineBioSaveTimers = new Map();
         let inlineTextEdits = {};
         let stickerOverrides = {};
+        let chatStickers = [];
+        let editingPollId = null;
+        const updatingChatReactions = new Set();
+        let activeChatReactionMessageId = null;
+        let activeChatReactionBubble = null;
         const pollVoteSelections = new Map();
         let tttMode = 'two';
         let tttBoard = ['', '', '', '', '', '', '', '', ''];
@@ -1545,12 +1580,22 @@
                 name: row.sender_name || row.name || '',
                 text: row.text || '',
                 image_url: row.image_url || null,
-                time: row.time || row.created_at || '',
+                created_at: row.created_at || null,
+                time: row.time || '',
+                reactions: normalizeChatReactions(row.reactions),
                 isAdmin: Boolean(row.is_admin),
                 ownerId: row.user_id || null,
                 user_id: row.user_id || null,
                 avatar_url: row.avatar_url || '',
                 gender: row.gender || ''
+            };
+        }
+
+        function mapChatSticker(row) {
+            return {
+                id: row.id,
+                url: row.sticker_url || row.image_url || row.url || '',
+                label: row.name || row.key || 'ستيكر'
             };
         }
 
@@ -2168,6 +2213,9 @@
             messages = (chatResult.data || []).map(mapChatMessage);
             polls = (pollsResult.data || []).map(mapPoll);
             confessions = (confessionsResult.data || []).map(mapConfession);
+            chatStickers = (stickersResult.data || [])
+                .map(mapChatSticker)
+                .filter(sticker => /^https?:\/\//i.test(sticker.url));
             stickerOverrides = (stickersResult.data || []).reduce((stickers, row) => {
                 if (Object.prototype.hasOwnProperty.call(STICKER_LABELS, row.key) && row.image_url) {
                     stickers[row.key] = row.image_url;
@@ -2176,6 +2224,7 @@
             }, {});
             dictionary = (dictionaryResult.data || []).map(mapDictionaryEntry);
             diaries = (diariesResult.data || []).map(mapDiary);
+            renderChatStickers();
             if (photoChallengesResult.error) {
                 console.error('Photo challenge load failed:', photoChallengesResult.error);
                 photoChallenges = [];
@@ -2285,6 +2334,7 @@
             updateSectionNameControls();
             renderWheelOptions();
             applyStickerUrls();
+            renderChatStickers();
             updateUserProfileUI();
             if (!isAdminMode) setInlineTextEditMode(false);
             refreshAdminControls();
@@ -2725,8 +2775,26 @@
             scoreEl.textContent = `حاصل على معدل ${bestAvg} من 5 نجوم (${best.ratings.length} تقييم).`;
         }
 
-        function openCreatePollModal() {
+        function openCreatePollModal(pollId = null) {
             if (!isAdminMode) return;
+            const poll = pollId === null
+                ? null
+                : polls.find(item => String(item.id) === String(pollId));
+            if (pollId !== null && !poll) return;
+            editingPollId = poll ? poll.id : null;
+            const container = document.getElementById('newPollOptionsContainer');
+            document.getElementById('newPollQuestion').value = poll ? poll.question : '';
+            container.innerHTML = poll
+                ? poll.options.map((option, index) => createPollOptionMarkup(index + 1, option.votes)).join('')
+                : createPollOptionMarkup(1) + createPollOptionMarkup(2);
+            if (poll) {
+                container.querySelectorAll('.new-poll-option').forEach((input, index) => {
+                    input.value = poll.options[index].text;
+                });
+            }
+            document.getElementById('createPollModalTitle').textContent = poll ? 'تعديل التصويت' : 'إضافة تصويت جديد';
+            document.getElementById('createPollSubmitText').textContent = poll ? 'حفظ التعديلات' : 'نشر التصويت';
+            updatePollOptionRemoveButtons();
             const modal = document.getElementById('createPollModal');
             modal.classList.remove('hidden');
             modal.classList.add('flex');
@@ -2739,9 +2807,9 @@
             modal.classList.remove('flex');
         }
 
-        function createPollOptionMarkup(index) {
+        function createPollOptionMarkup(index, votes = 0) {
             return `
-                <div class="poll-option-row flex gap-2">
+                <div class="poll-option-row flex gap-2" data-votes="${Number(votes) || 0}">
                     <input type="text" required placeholder="اختيار ${index}"
                         class="new-poll-option flex-1 px-4 py-2.5 rounded-xl bg-black border border-iraq-border text-white outline-none focus:border-iraq-lightgreen">
                     <button type="button" aria-label="حذف الخيار" ${index <= 2 ? 'disabled' : ''}
@@ -2755,7 +2823,9 @@
             rows.forEach((row, index) => {
                 row.querySelector('.new-poll-option').placeholder = `اختيار ${index + 1}`;
                 const removeButton = row.querySelector('.remove-poll-option');
-                removeButton.disabled = rows.length <= 2;
+                const canRemove = editingPollId === null ||
+                    (index === rows.length - 1 && Number(row.dataset.votes) === 0);
+                removeButton.disabled = rows.length <= 2 || !canRemove;
                 removeButton.classList.toggle('opacity-40', removeButton.disabled);
                 removeButton.classList.toggle('cursor-not-allowed', removeButton.disabled);
                 removeButton.classList.toggle('hover:bg-iraq-red/40', !removeButton.disabled);
@@ -2771,8 +2841,11 @@
 
         function resetCreatePollForm() {
             const container = document.getElementById('newPollOptionsContainer');
+            editingPollId = null;
             container.innerHTML = createPollOptionMarkup(1) + createPollOptionMarkup(2);
             document.getElementById('createPollForm').reset();
+            document.getElementById('createPollModalTitle').textContent = 'إضافة تصويت جديد';
+            document.getElementById('createPollSubmitText').textContent = 'نشر التصويت';
             updatePollOptionRemoveButtons();
         }
 
@@ -2813,6 +2886,46 @@
             }
         };
 
+        async function updatePoll(pollId, question, optionTexts) {
+            if (!isAdminMode) return false;
+            const poll = polls.find(item => String(item.id) === String(pollId));
+            const cleanQuestion = question.trim();
+            const cleanOptions = optionTexts.map(text => text.trim());
+            if (!poll || !cleanQuestion || cleanOptions.length < 2 || cleanOptions.some(text => !text)) {
+                showToast('أدخل سؤالاً وخيارين صالحين على الأقل!', 'fa-circle-xmark text-iraq-red');
+                return false;
+            }
+            const updatedOptions = cleanOptions.map((text, index) => ({
+                text,
+                votes: Number(poll.options[index]?.votes) || 0
+            }));
+            try {
+                const { data, error } = await sb
+                    .from('polls')
+                    .update({
+                        question: cleanQuestion,
+                        options: updatedOptions,
+                        option_a: updatedOptions[0].text,
+                        option_b: updatedOptions[1].text,
+                        option_a_votes: updatedOptions[0].votes,
+                        option_b_votes: updatedOptions[1].votes
+                    })
+                    .eq('id', poll.id)
+                    .select()
+                    .maybeSingle();
+                if (error) throw error;
+                if (!data) throw new Error('لم يتم العثور على التصويت في Supabase.');
+                polls[polls.indexOf(poll)] = mapPoll(data);
+                renderPolls();
+                showToast('تم تعديل التصويت.');
+                return true;
+            } catch (error) {
+                console.error('Poll update failed:', error);
+                showToast('تعذر تعديل التصويت: ' + (error?.message || String(error)), 'fa-circle-xmark text-iraq-red');
+                return false;
+            }
+        }
+
         function renderPolls() {
             const grid = document.getElementById('pollsGrid');
             if (!grid) return;
@@ -2845,7 +2958,7 @@
                             ${isAdminMode ? `
                                 <button type="button" onclick='editPollQuestion(${JSON.stringify(poll.id)})'
                                     class="px-3 py-1.5 rounded-lg bg-amber-400/20 hover:bg-amber-400/30 text-amber-300 text-xs font-bold shrink-0">
-                                    تعديل السؤال
+                                    تعديل التصويت
                                 </button>
                             ` : ''}
                         </div>
@@ -2996,33 +3109,9 @@
             }
         };
 
-        window.editPollQuestion = async function(pollId) {
+        window.editPollQuestion = function(pollId) {
             if (!isAdminMode) return;
-            const poll = polls.find(p => String(p.id) === String(pollId));
-            if (!poll) return;
-            const question = prompt('عدّل نص سؤال التصويت:', poll.question);
-            if (question === null) return;
-            const trimmed = question.trim();
-            if (!trimmed) {
-                showToast('لا يمكن ترك السؤال فارغاً!', 'fa-circle-xmark text-iraq-red');
-                return;
-            }
-            try {
-                const { data, error } = await sb
-                    .from('polls')
-                    .update({ question: trimmed })
-                    .eq('id', String(poll.id))
-                    .select()
-                    .maybeSingle();
-                if (error) throw error;
-                if (!data) throw new Error('لم يتم العثور على التصويت في Supabase.');
-                poll.question = data.question || trimmed;
-                renderPolls();
-                showToast('تم تعديل سؤال التصويت.');
-            } catch (error) {
-                console.error('Poll question update failed:', error);
-                showToast('تعذر تعديل سؤال التصويت: ' + (error?.message || String(error)), 'fa-circle-xmark text-iraq-red');
-            }
+            openCreatePollModal(pollId);
         };
 
         window.deletePoll = async function(pollId) {
@@ -4336,12 +4425,7 @@
                                 ` : ''}
                             </div>
                         ` : ''}
-                        <div class="flex items-center justify-between pt-3 border-t border-iraq-border">
-                            <button onclick='toggleLike(${JSON.stringify(d.id)})'
-                                class="flex items-center gap-2 px-4 py-1.5 rounded-full text-sm font-bold transition ${d.likedByMe ? 'bg-iraq-red/20 text-iraq-red' : 'bg-black text-neutral-300 hover:text-iraq-red'}">
-                                <i class="fa-${d.likedByMe ? 'solid' : 'regular'} fa-heart"></i>
-                                <span>${d.likes}</span>
-                            </button>
+                        <div class="flex items-center justify-end pt-3 border-t border-iraq-border">
                             <div class="flex items-center gap-2">
                                 ${isAdminMode ? `
                                     <button type="button" onclick='editDiary(${JSON.stringify(d.id)})'
@@ -4466,36 +4550,6 @@
             }
         };
 
-        window.toggleLike = async function(id) {
-            const d = diaries.find(item => item.id === id);
-            if (!d) return;
-            if (!requireUserProfile(() => window.toggleLike(id))) return;
-            const userId = String(currentUserProfile.id);
-            const currentLikes = Array.isArray(d.liked_by) ? d.liked_by : [];
-            const hasLiked = currentLikes.some(id => String(id) === userId);
-            const likedBy = hasLiked
-                ? currentLikes.filter(id => String(id) !== userId)
-                : [...currentLikes, currentUserProfile.id];
-            try {
-                const { data, error } = await sb
-                    .from('diaries')
-                    .update({
-                        likes: Math.max(0, (Number(d.likes) || 0) + (hasLiked ? -1 : 1)),
-                        liked_by: likedBy
-                    })
-                    .eq('id', id)
-                    .select()
-                    .single();
-                if (error) throw error;
-                const index = diaries.indexOf(d);
-                if (index !== -1) diaries[index] = mapDiary(data);
-                renderDiaries();
-            } catch (error) {
-                console.error('Diary like update failed:', error);
-                showToast('تعذر حفظ الإعجاب: ' + (error?.message || String(error)), 'fa-circle-xmark text-iraq-red');
-            }
-        };
-
         window.deleteDiary = async function(id) {
             if (!isAdminMode) return;
             const diary = diaries.find(item => item.id === id);
@@ -4557,7 +4611,318 @@
             }
         };
 
+        const chatReactionOptions = ['😂', '❤️', '👍', '💀'];
+
+        function normalizeChatReactions(value) {
+            const reactions = {};
+            if (Array.isArray(value)) {
+                value.forEach(reaction => {
+                    const userId = reaction?.user_id || reaction?.visitor_id;
+                    if (userId && chatReactionOptions.includes(reaction.emoji)) {
+                        reactions[String(userId)] = reaction.emoji;
+                    }
+                });
+            } else if (value && typeof value === 'object') {
+                chatReactionOptions.forEach(emoji => {
+                    if (!Array.isArray(value[emoji])) return;
+                    value[emoji].forEach(userId => {
+                        if (userId !== null && userId !== undefined && String(userId)) {
+                            reactions[String(userId)] = emoji;
+                        }
+                    });
+                });
+                Object.entries(value).forEach(([userId, emoji]) => {
+                    if (chatReactionOptions.includes(emoji)) reactions[userId] = emoji;
+                });
+            }
+            return reactions;
+        }
+
+        function getChatReactionUserId() {
+            const profileId = currentUserProfile?.id;
+            return profileId !== null && profileId !== undefined && String(profileId)
+                ? String(profileId)
+                : getVisitorId();
+        }
+
+        function countChatReactions(reactions) {
+            return Object.values(normalizeChatReactions(reactions)).reduce((counts, emoji) => {
+                counts[emoji] = (counts[emoji] || 0) + 1;
+                return counts;
+            }, {});
+        }
+
+        function formatChatTime(createdAt, fallback = '') {
+            const timeValue = createdAt || fallback;
+            if (!timeValue) return 'وقت غير متاح';
+            const date = new Date(timeValue);
+            if (Number.isNaN(date.getTime())) return fallback || 'وقت غير متاح';
+            return new Intl.DateTimeFormat('ar-IQ', {
+                hour: '2-digit',
+                minute: '2-digit',
+                hour12: true
+            }).format(date);
+        }
+
+        function closeChatReactionPicker() {
+            document.getElementById('chatReactionPopup')?.remove();
+            if (activeChatReactionBubble) {
+                activeChatReactionBubble.setAttribute('aria-expanded', 'false');
+            }
+            activeChatReactionMessageId = null;
+            activeChatReactionBubble = null;
+        }
+
+        function positionChatReactionPicker(popup, bubble) {
+            const panel = document.getElementById('chatPanel');
+            const panelRect = panel.getBoundingClientRect();
+            const bubbleRect = bubble.getBoundingClientRect();
+            const popupWidth = Math.max(0, Math.min(216, panelRect.width - 16, window.innerWidth - 16));
+            popup.style.width = `${popupWidth}px`;
+            const popupRect = popup.getBoundingClientRect();
+            const minLeft = Math.max(8, panelRect.left + 8);
+            const maxLeft = Math.min(
+                panelRect.right - popupRect.width - 8,
+                window.innerWidth - popupRect.width - 8
+            );
+            const preferredLeft = bubbleRect.left + bubbleRect.width / 2 - popupRect.width / 2;
+            popup.style.left = `${Math.min(Math.max(preferredLeft, minLeft), Math.max(minLeft, maxLeft))}px`;
+
+            const minTop = Math.max(8, panelRect.top + 8);
+            const maxTop = Math.min(
+                panelRect.bottom - popupRect.height - 8,
+                window.innerHeight - popupRect.height - 8
+            );
+            let top = bubbleRect.top - popupRect.height - 8;
+            if (top < minTop) top = bubbleRect.bottom + 8;
+            popup.style.top = `${Math.min(Math.max(top, minTop), Math.max(minTop, maxTop))}px`;
+        }
+
+        window.toggleChatReactionPicker = function(event, id) {
+            if (event.target.closest('button')) {
+                closeChatReactionPicker();
+                return;
+            }
+            event.stopPropagation();
+            if (activeChatReactionMessageId === String(id)) {
+                closeChatReactionPicker();
+                return;
+            }
+
+            closeChatReactionPicker();
+            const bubble = event.currentTarget;
+            const popup = document.createElement('div');
+            popup.id = 'chatReactionPopup';
+            popup.className = 'fixed z-[60] flex items-center justify-between gap-1 rounded-2xl border border-iraq-border bg-iraq-card/95 p-2 shadow-2xl backdrop-blur-sm';
+            popup.setAttribute('role', 'toolbar');
+            popup.setAttribute('aria-label', 'تفاعلات الرسالة');
+            popup.innerHTML = chatReactionOptions.map(emoji => `
+                <button type="button" data-reaction-emoji="${emoji}" aria-label="تفاعل ${emoji}"
+                    class="flex h-9 min-w-9 flex-1 items-center justify-center rounded-xl text-lg hover:bg-white/10 transition">
+                    ${emoji}
+                </button>
+            `).join('');
+            popup.addEventListener('click', event => {
+                const button = event.target.closest('[data-reaction-emoji]');
+                if (!button) return;
+                event.stopPropagation();
+                const selectedEmoji = button.dataset.reactionEmoji;
+                closeChatReactionPicker();
+                window.toggleChatReaction(id, selectedEmoji);
+            });
+            document.body.appendChild(popup);
+            positionChatReactionPicker(popup, bubble);
+            activeChatReactionMessageId = String(id);
+            activeChatReactionBubble = bubble;
+            bubble.setAttribute('aria-expanded', 'true');
+        };
+
+        window.toggleChatReaction = async function(id, emoji) {
+            if (!chatReactionOptions.includes(emoji) || updatingChatReactions.has(String(id))) return;
+            const message = messages.find(item => String(item.id) === String(id));
+            if (!message) return;
+            const key = String(id);
+            updatingChatReactions.add(key);
+            try {
+                const { data: currentRow, error: readError } = await sb
+                    .from('chat_messages')
+                    .select('reactions')
+                    .eq('id', message.id)
+                    .single();
+                if (readError) throw readError;
+                const reactions = normalizeChatReactions(currentRow.reactions);
+                const userId = getChatReactionUserId();
+                if (reactions[userId] === emoji) delete reactions[userId];
+                else reactions[userId] = emoji;
+                const { data, error } = await sb
+                    .from('chat_messages')
+                    .update({ reactions })
+                    .eq('id', message.id)
+                    .select()
+                    .single();
+                if (error) throw error;
+                const index = messages.indexOf(message);
+                if (index !== -1) messages[index] = mapChatMessage(data);
+                renderChat();
+            } catch (error) {
+                console.error('Chat reaction update failed:', error);
+                showToast('تعذر حفظ التفاعل: ' + (error?.message || String(error)), 'fa-circle-xmark text-iraq-red');
+            } finally {
+                updatingChatReactions.delete(key);
+            }
+        };
+
+        function renderChatStickers() {
+            const grid = document.getElementById('chatStickerGrid');
+            if (!grid) return;
+            const addButton = document.getElementById('addChatStickerBtn');
+            const form = document.getElementById('chatStickerForm');
+            addButton.classList.toggle('hidden', !isAdminMode);
+            if (!isAdminMode) {
+                form.classList.add('hidden');
+                resetChatStickerForm();
+            }
+            grid.innerHTML = chatStickers.length
+                ? chatStickers.map((sticker, index) => `
+                    <div class="relative aspect-square">
+                        <button type="button" onclick="sendChatSticker(${index})"
+                            aria-label="إرسال ${escapeHTML(sticker.label)}"
+                            class="flex h-full w-full items-center justify-center rounded-xl bg-black/50 p-2 hover:bg-iraq-green/20 transition">
+                            <img src="${escapeHTML(sticker.url)}" alt="${escapeHTML(sticker.label)}"
+                                loading="lazy" class="max-h-full max-w-full object-contain">
+                        </button>
+                        ${isAdminMode && sticker.id !== null && sticker.id !== undefined ? `
+                            <button type="button" onclick='deleteChatSticker(${JSON.stringify(sticker.id)})'
+                                aria-label="حذف ${escapeHTML(sticker.label)}"
+                                class="absolute -left-1 -top-1 z-10 flex h-5 w-5 items-center justify-center rounded-full bg-iraq-red text-xs font-black text-white shadow hover:bg-red-700">
+                                ×
+                            </button>
+                        ` : ''}
+                    </div>
+                `).join('')
+                : '<p class="col-span-4 py-4 text-center text-xs text-neutral-400">لا توجد ستيكرات متاحة.</p>';
+        }
+
+        function toggleChatStickerForm() {
+            if (!isAdminMode) return;
+            document.getElementById('chatStickerForm').classList.toggle('hidden');
+        }
+
+        function resetChatStickerForm() {
+            document.getElementById('chatStickerNameInput').value = '';
+            document.getElementById('chatStickerImageInput').value = '';
+            document.getElementById('chatStickerUrlInput').value = '';
+        }
+
+        window.deleteChatSticker = async function(id) {
+            if (!isAdminMode) return;
+            const sticker = chatStickers.find(item => String(item.id) === String(id));
+            if (!sticker || !confirm(`هل تريد حذف الستيكر "${sticker.label}"؟`)) return;
+            try {
+                const { data, error } = await sb
+                    .from('stickers')
+                    .delete()
+                    .eq('id', String(sticker.id))
+                    .select('id')
+                    .maybeSingle();
+                if (error) throw error;
+                if (!data) throw new Error('لم يتم العثور على الستيكر في Supabase.');
+                chatStickers = chatStickers.filter(item => String(item.id) !== String(sticker.id));
+                renderChatStickers();
+                showToast('تم حذف الستيكر.');
+            } catch (error) {
+                console.error('Chat sticker delete failed:', error);
+                showToast('تعذر حذف الستيكر: ' + (error?.message || String(error)), 'fa-circle-xmark text-iraq-red');
+            }
+        };
+
+        async function saveChatSticker() {
+            if (!isAdminMode) return;
+            const form = document.getElementById('chatStickerForm');
+            const file = document.getElementById('chatStickerImageInput').files[0];
+            const directUrl = document.getElementById('chatStickerUrlInput').value.trim();
+            const name = document.getElementById('chatStickerNameInput').value.trim();
+            if ((file && directUrl) || (!file && !directUrl)) {
+                showToast('اختر صورة من الجهاز أو أدخل رابطاً مباشراً فقط.', 'fa-circle-xmark text-iraq-red');
+                return;
+            }
+            if (directUrl && !isValidStickerUrl(directUrl)) {
+                showToast('أدخل رابط صورة يبدأ بـ http أو https.', 'fa-circle-xmark text-iraq-red');
+                return;
+            }
+
+            const saveButton = document.getElementById('saveChatStickerBtn');
+            let uploadedImageUrl = '';
+            saveButton.disabled = true;
+            try {
+                const imageUrl = file
+                    ? (uploadedImageUrl = await uploadImageToStorage(file, 'sticker'))
+                    : directUrl;
+                const { data, error } = await sb
+                    .from('stickers')
+                    .insert([{ name, image_url: imageUrl }])
+                    .select()
+                    .single();
+                if (error) throw error;
+                chatStickers.push(mapChatSticker(data));
+                chatStickers = chatStickers.filter(sticker => /^https?:\/\//i.test(sticker.url));
+                renderChatStickers();
+                resetChatStickerForm();
+                form.classList.add('hidden');
+                showToast('تم حفظ الستيكر.');
+            } catch (error) {
+                console.error('Chat sticker save failed:', error);
+                if (uploadedImageUrl) {
+                    try {
+                        await removeStorageImage(uploadedImageUrl);
+                    } catch (cleanupError) {
+                        console.error('Uploaded sticker cleanup failed:', cleanupError);
+                    }
+                }
+                showToast('تعذر حفظ الستيكر: ' + (error?.message || String(error)), 'fa-circle-xmark text-iraq-red');
+            } finally {
+                saveButton.disabled = false;
+            }
+        }
+
+        window.toggleChatStickerPicker = function() {
+            const picker = document.getElementById('chatStickerPicker');
+            const isOpening = picker.classList.contains('hidden');
+            picker.classList.toggle('hidden', !isOpening);
+            document.getElementById('chatStickerToggle').setAttribute('aria-expanded', String(isOpening));
+        };
+
+        window.sendChatSticker = async function(index) {
+            const sticker = chatStickers[index];
+            if (!sticker) return;
+            if (!requireUserProfile(() => window.sendChatSticker(index))) return;
+            try {
+                const { data, error } = await sb
+                    .from('chat_messages')
+                    .insert({
+                        user_id: currentUserProfile.id,
+                        sender_name: currentUserProfile.name,
+                        avatar_url: currentUserProfile.avatar_url || '',
+                        gender: currentUserProfile.gender,
+                        text: '',
+                        image_url: sticker.url,
+                        reactions: {}
+                    })
+                    .select()
+                    .single();
+                if (error) throw error;
+                messages.push(mapChatMessage(data));
+                renderChat();
+                document.getElementById('chatStickerPicker').classList.add('hidden');
+                document.getElementById('chatStickerToggle').setAttribute('aria-expanded', 'false');
+            } catch (error) {
+                console.error('Chat sticker send failed:', error);
+                showToast('تعذر إرسال الستيكر: ' + (error?.message || String(error)), 'fa-circle-xmark text-iraq-red');
+            }
+        };
+
         function renderChat() {
+            closeChatReactionPicker();
             const box = document.getElementById('chatMessages');
             box.innerHTML = messages.map(m => {
                 const female = m.gender === 'female' || m.gender === 'أنثى';
@@ -4567,9 +4932,25 @@
                 const avatar = m.avatar_url
                     ? `<img src="${escapeHTML(m.avatar_url)}" alt="" class="w-6 h-6 rounded-full object-cover border border-white/20">`
                     : '';
+                const reactionCounts = countChatReactions(m.reactions);
+                const currentUserId = getChatReactionUserId();
+                const reactionBadges = chatReactionOptions.map(emoji => {
+                    const count = reactionCounts[emoji] || 0;
+                    if (count <= 0) return '';
+                    const selected = m.reactions?.[currentUserId] === emoji;
+                    return `
+                        <span aria-label="${emoji} ${count}${selected ? '، تفاعلك' : ''}"
+                            class="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] ${selected ? 'border-iraq-lightgreen/50 bg-iraq-green/20 text-green-200' : 'border-iraq-border/70 bg-black/50 text-neutral-300'}">
+                            <span>${emoji}</span><span>${count}</span>
+                        </span>
+                    `;
+                }).join('');
+                const sentTime = formatChatTime(m.created_at, m.time);
                 return `
                 <div class="flex flex-col ${m.isAdmin ? 'items-start' : 'items-end'}">
-                    <div class="max-w-[85%] rounded-2xl px-4 py-3 text-base shadow ${
+                    <div data-chat-message-bubble onclick='toggleChatReactionPicker(event, ${JSON.stringify(m.id)})'
+                        aria-haspopup="toolbar" aria-expanded="false"
+                        class="max-w-[85%] cursor-pointer rounded-2xl px-4 py-3 text-base shadow ${
                         m.isAdmin
                             ? 'bg-neutral-800 text-white rounded-tr-sm border-r-2 border-iraq-red'
                             : 'bg-iraq-green/20 text-white rounded-tl-sm border border-iraq-green/30'
@@ -4583,7 +4964,6 @@
                                 </span>
                                 ${genderBadge}
                             </div>
-                            <span class="text-xs text-neutral-400">${escapeHTML(m.time)}</span>
                         </div>
                         ${m.text ? `<p class="text-base leading-relaxed text-neutral-100">${escapeHTML(m.text)}</p>` : ''}
                         ${m.image_url ? `
@@ -4597,6 +4977,9 @@
                             </button>
                         ` : ''}
                     </div>
+                    <time ${m.created_at ? `datetime="${escapeHTML(m.created_at)}"` : ''}
+                        class="mt-1 text-[10px] text-neutral-500">${escapeHTML(sentTime)}</time>
+                    ${reactionBadges ? `<div class="mt-1 flex flex-wrap gap-1" aria-label="التفاعلات المسجلة">${reactionBadges}</div>` : ''}
                 </div>
             `;
             }).join('');
@@ -4615,6 +4998,7 @@
         };
 
         window.closeChatWidget = function() {
+            closeChatReactionPicker();
             document.getElementById('chatPanel').classList.add('hidden');
             document.body.classList.remove('chat-open');
         };
@@ -4763,7 +5147,7 @@
                 cell.addEventListener('click', () => playTttMove(Number(cell.dataset.cell)));
             });
             document.getElementById('syncCharactersBtn').addEventListener('click', syncAllCharactersToSupabase);
-            document.getElementById('addPollBtn').addEventListener('click', openCreatePollModal);
+            document.getElementById('addPollBtn').addEventListener('click', () => openCreatePollModal());
             document.getElementById('closeCreatePollModal').addEventListener('click', closeCreatePollModal);
             document.getElementById('cancelCreatePollBtn').addEventListener('click', () => {
                 closeCreatePollModal();
@@ -4781,8 +5165,10 @@
                 if (!isAdminMode) return;
                 const optionTexts = [...document.querySelectorAll('.new-poll-option')]
                     .map(input => input.value);
-                const created = await createPoll(document.getElementById('newPollQuestion').value, optionTexts);
-                if (created) {
+                const saved = editingPollId === null
+                    ? await createPoll(document.getElementById('newPollQuestion').value, optionTexts)
+                    : await updatePoll(editingPollId, document.getElementById('newPollQuestion').value, optionTexts);
+                if (saved) {
                     closeCreatePollModal();
                     resetCreatePollForm();
                 }
@@ -5274,6 +5660,29 @@
                 else window.closeChatWidget();
             });
             document.getElementById('closeChatBtn').addEventListener('click', window.closeChatWidget);
+            document.getElementById('chatStickerToggle').addEventListener('click', window.toggleChatStickerPicker);
+            document.getElementById('addChatStickerBtn').addEventListener('click', toggleChatStickerForm);
+            document.getElementById('cancelChatStickerBtn').addEventListener('click', () => {
+                resetChatStickerForm();
+                document.getElementById('chatStickerForm').classList.add('hidden');
+            });
+            document.getElementById('saveChatStickerBtn').addEventListener('click', saveChatSticker);
+            document.addEventListener('click', event => {
+                const picker = document.getElementById('chatStickerPicker');
+                if (!picker.classList.contains('hidden') &&
+                    !picker.contains(event.target) &&
+                    !document.getElementById('chatStickerToggle').contains(event.target)) {
+                    picker.classList.add('hidden');
+                    document.getElementById('chatStickerToggle').setAttribute('aria-expanded', 'false');
+                }
+            });
+            document.addEventListener('click', event => {
+                if (event.target.closest('[data-chat-message-bubble]') ||
+                    document.getElementById('chatReactionPopup')?.contains(event.target)) return;
+                closeChatReactionPicker();
+            });
+            document.getElementById('chatMessages').addEventListener('scroll', closeChatReactionPicker, { passive: true });
+            window.addEventListener('resize', closeChatReactionPicker);
 
             document.getElementById('chatForm').addEventListener('submit', async (e) => {
                 e.preventDefault();
@@ -5300,7 +5709,8 @@
                             avatar_url: currentUserProfile.avatar_url || '',
                             gender: currentUserProfile.gender,
                             text,
-                            image_url: imageUrl || ''
+                            image_url: imageUrl || '',
+                            reactions: {}
                         })
                         .select()
                         .single();
