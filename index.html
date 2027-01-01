@@ -226,26 +226,6 @@
             .christmas-snow span,
             .christmas-lights span { animation: none; }
         }
-        #music-toggle-btn {
-            display: none !important;
-            width: 2.25rem;
-            height: 2.25rem;
-            flex-shrink: 0;
-            align-items: center;
-            justify-content: center;
-            border: 1px solid rgba(251, 191, 36, 0.3);
-            border-radius: 0.75rem;
-            background: #1a1a1a;
-            color: white;
-            font-size: 0.875rem;
-            transition: border-color 150ms ease;
-        }
-        #music-toggle-btn:hover {
-            border-color: #fcd34d;
-        }
-        body.christmas-theme #music-toggle-btn {
-            display: inline-flex !important;
-        }
         @media (max-width: 768px) {
             body {
                 padding-bottom: calc(76px + env(safe-area-inset-bottom));
@@ -305,7 +285,6 @@
                         class="christmas-theme-toggle hidden xl:inline-flex w-9 h-9 shrink-0 items-center justify-center rounded-xl bg-iraq-card border border-amber-400/30 hover:border-amber-300 text-sm transition">
                         <span aria-hidden="true">🎄</span>
                     </button>
-                    <button type="button" id="music-toggle-btn" onclick="toggleChristmasMusic()" title="تشغيل / إيقاف موسيقى الكريسماس">🔇</button>
                     <button type="button" id="adminModeBtn"
                         class="shrink-0 whitespace-nowrap px-3 py-2 rounded-xl bg-iraq-card border border-iraq-border hover:border-iraq-red text-xs font-bold text-white transition">
                         <i class="fa-solid fa-lock ml-1.5"></i>
@@ -5106,31 +5085,6 @@
             }
         };
 
-        function toggleChristmasMusic() {
-            const audio = document.getElementById('christmas-audio');
-            const btn = document.getElementById('music-toggle-btn');
-            if (!audio) {
-                alert('عنصر الصوت christmas-audio غير موجود في الصفحة');
-                return;
-            }
-
-            if (audio.paused) {
-                audio.volume = 0.25;
-                const playPromise = audio.play();
-                if (playPromise !== undefined) {
-                    playPromise.then(() => {
-                        if (btn) btn.textContent = '🔊';
-                    }).catch(err => {
-                        alert('سبب عدم التشغيل: ' + err.name + ' - ' + err.message);
-                    });
-                }
-            } else {
-                audio.pause();
-                if (btn) btn.textContent = '🔇';
-            }
-        }
-        window.toggleChristmasMusic = toggleChristmasMusic;
-
         document.addEventListener('DOMContentLoaded', () => {
             document.getElementById('year').textContent = new Date().getFullYear();
             document.getElementById('heroDescription').textContent = heroDescription;
@@ -5149,25 +5103,6 @@
             updateAdminModeUI();
             updateTttScoreboard();
             renderTttBoard();
-
-            new MutationObserver(mutations => {
-                const themeWasRemoved = mutations.some(mutation =>
-                    (mutation.oldValue || '').split(/\s+/).includes('christmas-theme') &&
-                    !document.body.classList.contains('christmas-theme')
-                );
-                if (!themeWasRemoved) return;
-                const audio = document.getElementById('christmas-audio');
-                if (audio) {
-                    audio.pause();
-                    audio.currentTime = 0;
-                }
-                const button = document.getElementById('music-toggle-btn');
-                if (button) button.textContent = '🔇';
-            }).observe(document.body, {
-                attributes: true,
-                attributeFilter: ['class'],
-                attributeOldValue: true
-            });
 
             document.querySelectorAll('.christmas-theme-toggle').forEach(button => {
                 button.addEventListener('click', () => {
@@ -5882,6 +5817,5 @@
             initializeCloudSync();
         });
     </script>
-    <audio id="christmas-audio" src="christmas.mp3" loop preload="auto"></audio>
 </body>
 </html>
