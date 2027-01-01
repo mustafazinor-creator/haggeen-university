@@ -226,18 +226,25 @@
             .christmas-snow span,
             .christmas-lights span { animation: none; }
         }
-        body:not(.christmas-theme) .christmas-audio-toggle {
+        #music-toggle-btn {
             display: none !important;
+            width: 2.25rem;
+            height: 2.25rem;
+            flex-shrink: 0;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid rgba(251, 191, 36, 0.3);
+            border-radius: 0.75rem;
+            background: #1a1a1a;
+            color: white;
+            font-size: 0.875rem;
+            transition: border-color 150ms ease;
         }
-        @media (min-width: 1280px) {
-            body.christmas-theme #christmasAudioToggle {
-                display: inline-flex !important;
-            }
+        #music-toggle-btn:hover {
+            border-color: #fcd34d;
         }
-        @media (max-width: 1279px) {
-            body.christmas-theme #mobileChristmasAudioToggle {
-                display: inline-flex !important;
-            }
+        body.christmas-theme #music-toggle-btn {
+            display: inline-flex !important;
         }
         @media (max-width: 768px) {
             body {
@@ -268,8 +275,6 @@
     </style>
 </head>
 <body class="min-h-screen flex flex-col bg-iraq-black text-white selection:bg-iraq-red selection:text-white christmas-theme">
-    <audio id="christmas-audio" src="./christmas.mp3" loop preload="auto"></audio>
-
     <!-- شريط العلم العراقي الدقيق في أعلى الصفحة -->
     <div class="iraq-stripe w-full fixed top-0 z-50"></div>
     <div class="christmas-snow" aria-hidden="true">
@@ -300,10 +305,7 @@
                         class="christmas-theme-toggle hidden xl:inline-flex w-9 h-9 shrink-0 items-center justify-center rounded-xl bg-iraq-card border border-amber-400/30 hover:border-amber-300 text-sm transition">
                         <span aria-hidden="true">🎄</span>
                     </button>
-                    <button type="button" id="christmasAudioToggle" onclick="toggleChristmasMusic()" class="christmas-audio-toggle hidden w-9 h-9 shrink-0 items-center justify-center rounded-xl bg-iraq-card border border-amber-400/30 hover:border-amber-300 text-sm transition"
-                        aria-label="تشغيل موسيقى الكريسماس" aria-pressed="false" title="تشغيل موسيقى الكريسماس">
-                        <span data-christmas-audio-icon aria-hidden="true">🔇</span>
-                    </button>
+                    <button type="button" id="music-toggle-btn" onclick="toggleChristmasMusic()" title="تشغيل / إيقاف موسيقى الكريسماس">🔇</button>
                     <button type="button" id="adminModeBtn"
                         class="shrink-0 whitespace-nowrap px-3 py-2 rounded-xl bg-iraq-card border border-iraq-border hover:border-iraq-red text-xs font-bold text-white transition">
                         <i class="fa-solid fa-lock ml-1.5"></i>
@@ -375,18 +377,12 @@
                 <i class="fa-solid fa-lock ml-1.5"></i>
                 <span id="mobileAdminModeBtnText">دخول الآدمن</span>
             </button>
-            <div class="flex items-center gap-2">
-                <button type="button" id="mobileChristmasThemeToggle" aria-pressed="true"
-                    aria-label="إيقاف ثيم الكريسماس" title="إيقاف ثيم الكريسماس"
-                    class="christmas-theme-toggle flex-1 text-right block px-4 py-2.5 rounded-lg text-sm font-bold text-amber-300 hover:bg-white/5">
-                    <span aria-hidden="true">🎄</span>
-                    <span data-christmas-label>إيقاف ثيم الكريسماس</span>
-                </button>
-                <button type="button" id="mobileChristmasAudioToggle" onclick="toggleChristmasMusic()" class="christmas-audio-toggle hidden w-11 h-11 shrink-0 items-center justify-center rounded-lg bg-iraq-card border border-amber-400/30 text-sm"
-                    aria-label="تشغيل موسيقى الكريسماس" aria-pressed="false" title="تشغيل موسيقى الكريسماس">
-                    <span data-christmas-audio-icon aria-hidden="true">🔇</span>
-                </button>
-            </div>
+            <button type="button" id="mobileChristmasThemeToggle" aria-pressed="true"
+                aria-label="إيقاف ثيم الكريسماس" title="إيقاف ثيم الكريسماس"
+                class="christmas-theme-toggle w-full text-right block px-4 py-2.5 rounded-lg text-sm font-bold text-amber-300 hover:bg-white/5">
+                <span aria-hidden="true">🎄</span>
+                <span data-christmas-label>إيقاف ثيم الكريسماس</span>
+            </button>
             <button type="button" id="mobileToggleTextEditModeBtn"
                 class="hidden w-full text-right block px-4 py-2.5 rounded-lg text-sm font-bold text-amber-300 hover:bg-white/5">
                 <i class="fa-solid fa-pen ml-1.5"></i>
@@ -1604,7 +1600,9 @@
                 id: row.id,
                 name: row.sender_name || row.name || '',
                 text: row.text || '',
+                sticker_url: row.sticker_url || null,
                 image_url: row.image_url || null,
+                image: row.image || null,
                 created_at: row.created_at || null,
                 timestamp: row.timestamp || null,
                 time: row.time || '',
@@ -4705,14 +4703,28 @@
             }, {});
         }
 
-        function formatChatTime(msg) {
-            const rawTime = msg.created_at || msg.timestamp || msg.time || msg.date;
+        function formatChatDateTime(rawTime) {
             if (!rawTime) return '';
             const d = new Date(rawTime);
-            const formattedTime = !isNaN(d.getTime())
-                ? d.toLocaleTimeString('ar-IQ', { hour: '2-digit', minute: '2-digit' })
-                : '';
-            return formattedTime;
+            if (isNaN(d.getTime())) return '';
+
+            const now = new Date();
+            const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+            const yesterday = new Date(today);
+            yesterday.setDate(today.getDate() - 1);
+            const msgDate = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+
+            let dateLabel = '';
+            if (msgDate.getTime() === today.getTime()) {
+                dateLabel = 'اليوم';
+            } else if (msgDate.getTime() === yesterday.getTime()) {
+                dateLabel = 'أمس';
+            } else {
+                dateLabel = d.toLocaleDateString('ar-IQ', { day: 'numeric', month: 'short' });
+            }
+
+            const timeLabel = d.toLocaleTimeString('ar-IQ', { hour: '2-digit', minute: '2-digit' });
+            return `${dateLabel} • ${timeLabel}`;
         }
 
         function closeChatReactionPicker() {
@@ -4947,6 +4959,10 @@
             const sticker = chatStickers[index];
             if (!sticker) return;
             if (!requireUserProfile(() => window.sendChatSticker(index))) return;
+            if (!/^https?:\/\//i.test(sticker.url)) {
+                showToast('تعذر إرسال الستيكر: رابط الصورة غير دائم.', 'fa-circle-xmark text-iraq-red');
+                return;
+            }
             const createdAt = new Date().toISOString();
             try {
                 const { data, error } = await sb
@@ -4957,7 +4973,7 @@
                         avatar_url: currentUserProfile.avatar_url || '',
                         gender: currentUserProfile.gender,
                         text: '',
-                        image_url: sticker.url,
+                        sticker_url: sticker.url,
                         created_at: createdAt,
                         reactions: {}
                     })
@@ -4998,13 +5014,14 @@
                         </span>
                     `;
                 }).join('');
-                const rawTime = m.created_at || m.timestamp || m.time || m.date;
-                const sentTime = formatChatTime(m);
+                const rawTime = m.created_at;
+                const sentTime = formatChatDateTime(m.created_at);
+                const messageImage = m.sticker_url || m.image_url || m.image;
                 return `
                 <div class="flex flex-col ${m.isAdmin ? 'items-start' : 'items-end'}">
                     <div data-chat-message-bubble onclick='toggleChatReactionPicker(event, ${JSON.stringify(m.id)})'
                         aria-haspopup="toolbar" aria-expanded="false"
-                        class="max-w-[85%] cursor-pointer rounded-2xl px-4 py-3 text-base shadow ${
+                        class="relative max-w-[85%] cursor-pointer rounded-2xl px-4 py-3 text-base shadow ${
                         m.isAdmin
                             ? 'bg-neutral-800 text-white rounded-tr-sm border-r-2 border-iraq-red'
                             : 'bg-iraq-green/20 text-white rounded-tl-sm border border-iraq-green/30'
@@ -5018,21 +5035,22 @@
                                 </span>
                                 ${genderBadge}
                             </div>
+                            ${isAdminMode || (currentUserProfile && String(m.ownerId) === String(currentUserProfile.id)) ? `
+                                <button type="button" onclick='event.stopPropagation(); deleteChatMessage(${JSON.stringify(m.id)})'
+                                    aria-label="حذف الرسالة" title="حذف الرسالة"
+                                    class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-red-300/70 hover:bg-iraq-red/20 hover:text-red-300 transition">
+                                    <i class="fa-solid fa-trash text-[10px]"></i>
+                                </button>
+                            ` : ''}
                         </div>
                         ${m.text ? `<p class="text-base leading-relaxed text-neutral-100">${escapeHTML(m.text)}</p>` : ''}
-                        ${m.image_url ? `
-                            <img src="${escapeHTML(m.image_url)}" alt="صورة مرفقة"
-                                class="mt-2 max-w-full max-h-64 rounded-xl border border-iraq-border object-cover">
-                        ` : ''}
-                        ${isAdminMode || (currentUserProfile && String(m.ownerId) === String(currentUserProfile.id)) ? `
-                            <button type="button" onclick='deleteChatMessage(${JSON.stringify(m.id)})'
-                                class="mt-2 px-2 py-1 rounded-lg bg-iraq-red/20 hover:bg-iraq-red/40 text-red-300 text-[10px] font-bold">
-                                <i class="fa-solid fa-trash ml-1"></i> حذف الرسالة
-                            </button>
+                        ${messageImage ? `
+                            <img src="${escapeHTML(messageImage)}" alt=""
+                                class="mt-2 max-w-full max-h-64 rounded-xl border border-iraq-border object-contain">
                         ` : ''}
                     </div>
                     ${sentTime ? `
-                        <time datetime="${escapeHTML(rawTime)}" class="mt-1 text-[10px] text-neutral-500">
+                        <time datetime="${escapeHTML(rawTime)}" class="mt-1 inline-flex items-center rounded-full border border-iraq-border/60 bg-black/30 px-2 py-0.5 text-[10px] text-neutral-400">
                             ${escapeHTML(sentTime)}
                         </time>
                     ` : ''}
@@ -5072,12 +5090,14 @@
                 if (error) throw error;
                 messages = messages.filter(message => message.id !== id);
                 renderChat();
-                try {
-                    await removeStorageImage(message.image_url);
-                } catch (storageError) {
-                    console.error('Chat image removal failed:', storageError);
-                    showToast('تم حذف الرسالة لكن تعذر حذف صورتها من Storage: ' + (storageError?.message || String(storageError)), 'fa-circle-xmark text-iraq-red');
-                    return;
+                if (!message.sticker_url) {
+                    try {
+                        await removeStorageImage(message.image_url || message.image);
+                    } catch (storageError) {
+                        console.error('Chat image removal failed:', storageError);
+                        showToast('تم حذف الرسالة لكن تعذر حذف صورتها من Storage: ' + (storageError?.message || String(storageError)), 'fa-circle-xmark text-iraq-red');
+                        return;
+                    }
                 }
                 showToast('تم حذف الرسالة.');
             } catch (error) {
@@ -5085,6 +5105,31 @@
                 showToast('تعذر حذف الرسالة: ' + (error?.message || String(error)), 'fa-circle-xmark text-iraq-red');
             }
         };
+
+        function toggleChristmasMusic() {
+            const audio = document.getElementById('christmas-audio');
+            const btn = document.getElementById('music-toggle-btn');
+            if (!audio) {
+                alert('عنصر الصوت christmas-audio غير موجود في الصفحة');
+                return;
+            }
+
+            if (audio.paused) {
+                audio.volume = 0.25;
+                const playPromise = audio.play();
+                if (playPromise !== undefined) {
+                    playPromise.then(() => {
+                        if (btn) btn.textContent = '🔊';
+                    }).catch(err => {
+                        alert('سبب عدم التشغيل: ' + err.name + ' - ' + err.message);
+                    });
+                }
+            } else {
+                audio.pause();
+                if (btn) btn.textContent = '🔇';
+            }
+        }
+        window.toggleChristmasMusic = toggleChristmasMusic;
 
         document.addEventListener('DOMContentLoaded', () => {
             document.getElementById('year').textContent = new Date().getFullYear();
@@ -5105,59 +5150,24 @@
             updateTttScoreboard();
             renderTttBoard();
 
-            const christmasAudio = document.getElementById('christmas-audio');
-            const christmasAudioButtons = document.querySelectorAll('.christmas-audio-toggle');
-            let isChristmasPlayPending = false;
-            let stopChristmasAudioAfterPlay = false;
-            const stopChristmasAudio = () => {
-                if (isChristmasPlayPending) {
-                    stopChristmasAudioAfterPlay = true;
-                    return;
+            new MutationObserver(mutations => {
+                const themeWasRemoved = mutations.some(mutation =>
+                    (mutation.oldValue || '').split(/\s+/).includes('christmas-theme') &&
+                    !document.body.classList.contains('christmas-theme')
+                );
+                if (!themeWasRemoved) return;
+                const audio = document.getElementById('christmas-audio');
+                if (audio) {
+                    audio.pause();
+                    audio.currentTime = 0;
                 }
-                if (!christmasAudio.paused) christmasAudio.pause();
-                christmasAudio.currentTime = 0;
-            };
-            const syncChristmasAudioTheme = () => {
-                const themeEnabled = document.body.classList.contains('christmas-theme');
-                if (!themeEnabled) stopChristmasAudio();
-                const isPlaying = !christmasAudio.paused;
-                christmasAudioButtons.forEach(button => {
-                    const label = isPlaying ? 'إيقاف موسيقى الكريسماس' : 'تشغيل موسيقى الكريسماس';
-                    button.setAttribute('aria-pressed', String(isPlaying));
-                    button.setAttribute('aria-label', label);
-                    button.title = label;
-                    const icon = button.querySelector('[data-christmas-audio-icon]');
-                    if (icon) icon.textContent = isPlaying ? '🔊' : '🔇';
-                });
-            };
-            christmasAudio.volume = 0.25;
-            window.toggleChristmasMusic = function toggleChristmasMusic() {
-                if (!document.body.classList.contains('christmas-theme') || isChristmasPlayPending) return;
-                if (christmasAudio.paused === true) {
-                    isChristmasPlayPending = true;
-                    christmasAudio.play()
-                        .catch(err => {
-                            if (err.name !== 'AbortError') console.error('Christmas audio playback failed:', err);
-                        })
-                        .finally(() => {
-                            isChristmasPlayPending = false;
-                            if (stopChristmasAudioAfterPlay || !document.body.classList.contains('christmas-theme')) {
-                                stopChristmasAudioAfterPlay = false;
-                                stopChristmasAudio();
-                            }
-                            syncChristmasAudioTheme();
-                        });
-                } else {
-                    christmasAudio.pause();
-                    christmasAudio.currentTime = 0;
-                    syncChristmasAudioTheme();
-                }
-            };
-            new MutationObserver(syncChristmasAudioTheme).observe(document.body, {
+                const button = document.getElementById('music-toggle-btn');
+                if (button) button.textContent = '🔇';
+            }).observe(document.body, {
                 attributes: true,
-                attributeFilter: ['class']
+                attributeFilter: ['class'],
+                attributeOldValue: true
             });
-            syncChristmasAudioTheme();
 
             document.querySelectorAll('.christmas-theme-toggle').forEach(button => {
                 button.addEventListener('click', () => {
@@ -5872,5 +5882,6 @@
             initializeCloudSync();
         });
     </script>
+    <audio id="christmas-audio" src="christmas.mp3" loop preload="auto"></audio>
 </body>
 </html>
